@@ -2,14 +2,14 @@
 import { checks, band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
-import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, RULES, SHAPES, lists, shapeName, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
+import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
 
-const VERSION = 13; // the same number as in sw.js
+const VERSION = 14; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
 let st; try { st = tidy(JSON.parse(localStorage.getItem(KEY)) || {}); } catch { st = fresh(); }
-let ui = { page: 'today', tab: 'shape', view: 'clothes', sheet: null, slide: {}, idea: 0, form: null }, saveBroken = false;
+let ui = { page: 'today', tab: 'colours', view: 'clothes', sheet: null, slide: {}, idea: 0, form: null }, saveBroken = false;
 let ready = !window.claude?.use, cloud = null, slow = false; // on claude.ai the closet has to arrive before anything is drawn or saved
 function save() { if (cloud) { cloud.save(st); return; } try { localStorage.setItem(KEY, JSON.stringify(st)); saveBroken = false; } catch { if (!saveBroken) say('Your phone is out of space, so that wasn’t saved.'); saveBroken = true; } }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -65,7 +65,7 @@ function whySheet() {
   const k = outfitKey(ps), set = st.sets.some((s) => [...s].sort().join('+') === k), li = (a) => [...new Set(a)].map((t) => `<p class="soft">${esc(t)}</p>`).join('');
   return `${figure(ps)}<div class="scroll"><div class="b ${m.k === 'loud' || m.k === 'flat' ? 'orange' : 'green'}"><h2>${SAYS[m.k]}</h2>${[m.why, ...(m.more || []), ...(ps.some((p) => ['Jacket', 'Denim jacket', 'Coat'].includes(p.type)) ? ['Wear a plain tee under the jacket.'] : [])].map((t) => `<p class="soft">${t}</p>`).join('')}</div>
   ${good.length ? `<div class="b blue"><h2>Works on you</h2>${li(good)}</div>` : ''}${tweak.length ? `<div class="b yellow"><h2>Worth a tweak</h2>${li(tweak)}</div>` : ''}
-  ${!st.me.shape && !good.length && !tweak.length ? '<div class="b blue"><h2>Does it suit me?</h2><p class="soft">Tell me your shape and colours on the Me page, and I’ll say.</p></div>' : ''}
+  ${!palette(st.me).length && !good.length && !tweak.length ? '<div class="b blue"><h2>Does it suit me?</h2><p class="soft">Tell me your colours on the Me page, and I’ll say.</p></div>' : ''}
   <div class="b ink"><button class="big dim" data-a="another" style="flex:none">Pick another outfit for me</button><button class="big dim" data-a="set" style="flex:none">${set ? 'Remove from my sets' : 'Keep as a set'}</button></div></div>
   <div class="go"><button class="big" data-a="close">Back</button></div>`;
 }
@@ -147,7 +147,7 @@ async function readPhoto(file) {
 function ideasPage() {
   const all = ideas(st.me, st.pieces, st.ideas.no, st.ideas.list), i = all[ui.idea % Math.max(all.length, 1)], saved = st.ideas.list.map((id) => IDEAS.find((x) => x.id === id)).filter(Boolean);
   const mine = saved.length ? `<button class="pill dim" data-a="mylist">My list (${saved.length})</button>` : '';
-  if (!i) return `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div><div class="scroll"><div class="b green fill"><h1>That’s everything for now</h1><p class="soft">${st.me.shape ? 'You’ve seen every idea that suits you, or you already have something like it.' : 'Tell me your shape on the Me page for ideas that suit you.'}</p>${st.ideas.no.length ? '<button class="big" style="flex:none" data-a="again">Show the ones I skipped</button>' : ''}</div></div>`;
+  if (!i) return `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div><div class="scroll"><div class="b green fill"><h1>That’s everything for now</h1><p class="soft">You’ve seen every idea that suits you, or you already have something like it.</p>${st.ideas.no.length ? '<button class="big" style="flex:none" data-a="again">Show the ones I skipped</button>' : ''}</div></div>`;
   const g = grounds([i])[0], go = goesWith(i, st.pieces), gg = grounds(go, ['green']);
   return `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div><div class="scroll"><div style="background:${g[0]};flex:none">${band(i, 270, g)}</div>
   <div class="b orange"><h2>${st.me.shape ? 'Why it could suit you' : 'Why it’s useful'}</h2><p class="soft">${i.why}</p><p>Fit check: ${i.tip[0].toLowerCase() + i.tip.slice(1)}</p></div>
@@ -161,18 +161,15 @@ function listSheet() {
 
 // ---------- me
 const choose = (a, all, cur) => `<div class="opts">${all.map(([v, t]) => `<button data-a="me" data-k="${a}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
-const shapePick = () => `<div class="b yellow"><h2>My shape</h2><div class="rows">${Object.entries(SHAPES).map(([k, s]) => `<button data-a="me" data-k="shape" data-v="${k}" aria-pressed="${st.me.shape === k}"><span><b>${s.t}</b><br>${s.d}</span><b aria-hidden="true">${st.me.shape === k ? '✓' : ''}</b></button>`).join('')}</div></div>
-  <div class="b pink fill"><h2>Also true for me</h2><div class="opts">${[['bust', 'Fuller bust'], ['petite', 'Petite']].map(([k, t]) => `<button data-a="flag" data-v="${k}" aria-pressed="${!!st.me[k]}">${t}</button>`).join('')}</div><p class="soft">This only changes the advice. It stays on your phone.</p></div>`;
 function colours() {
   const p = palette(st.me);
   return `<div class="b teal"><h2>My skin is</h2>${choose('skin', [[0, 'Light'], [1, 'Medium to tan'], [2, 'Deep']], st.me.skin)}<h2>In daylight, I look better in</h2>${choose('metal', [[0, 'Gold'], [1, 'Silver'], [2, 'Both']], st.me.metal)}${choose('white', [[0, 'Cream'], [1, 'Not sure'], [2, 'White']], st.me.white)}</div>
   <div class="b purple fill"><h2>Good near my face</h2>${p.length ? `<div class="sw">${p.map((c) => `<div><i style="background:${c[1]}"></i>${c[0]}</div>`).join('')}</div>` : '<p class="soft">Pick your skin and gold or silver to see your colours.</p>'}<p class="soft">This is for tops, jackets and scarves. Trousers and shoes can be any colour you like.</p></div>`;
 }
 function mePage() {
-  const l = lists(st.me), rows = (ks, sign) => `<div class="rows">${ks.map((k) => `<button data-a="move" data-v="${k}" aria-label="${RULES[k].t}. Tap to move to the other list"><span>${RULES[k].t}</span><b aria-hidden="true">${sign}</b></button>`).join('')}</div>`;
   const tab = (k, t) => `<button class="pill ${ui.tab === k ? '' : 'dim'}" data-a="tab" data-v="${k}" aria-pressed="${ui.tab === k}">${t}</button>`;
-  const body = ui.tab === 'colours' ? colours() : ui.tab === 'more' ? more() : !st.me.shape ? shapePick() : `<div class="b yellow"><h1>${shapeName(st.me)}</h1><p class="soft">A starting point, not a rulebook. Tap anything to move it.</p><button class="txt" style="text-align:left" data-a="sheet" data-v="shape">Change my shape</button></div><div class="b pink"><h2>Try these first</h2>${rows(l.yes, '−')}</div><div class="b blue fill"><h2>Check in the mirror</h2>${rows(l.no, '+')}</div>`;
-  return `<div class="bar">${word('Me', 84, 56, '#fff', 2)}<div class="r">${tab('shape', 'Shape')}${tab('colours', 'Colours')}${tab('more', 'More')}</div></div><div class="scroll">${body}</div>`;
+  const body = ui.tab === 'more' ? more() : colours();
+  return `<div class="bar">${word('Me', 84, 56, '#fff', 2)}<div class="r">${tab('colours', 'Colours')}${tab('more', 'More')}</div></div><div class="scroll">${body}</div>`;
 }
 const more = () => `<div class="b yellow"><h2>Keep a copy</h2><p class="soft">${cloud ? 'Your clothes are saved in your own Claude account, and only you can see them. You can keep a copy too.' : 'Your clothes are saved only on this phone. Save a copy now and then, in case you lose it.'}</p><button class="big" style="flex:none" data-a="export">Save a copy</button><label class="pill" style="height:54px;border-radius:27px">Bring one back<input type="file" accept="application/json,.json" id="import"></label></div>
   <div class="b blue"><h2>Paste a list of clothes</h2><p class="soft">If Claude has written your clothes out for you, paste them here.</p><textarea id="paste" aria-label="List of clothes"></textarea><button class="big" style="flex:none" data-a="paste">Add them</button></div>
@@ -194,7 +191,7 @@ function askYesterday() {
 
 // ---------- drawing the page
 const PAGES = { today: todayPage, closet: closetPage, ideas: ideasPage, me: mePage };
-function sheetHtml() { const s = ui.sheet; return s === 'why' ? whySheet() : s === 'form' ? formSheet() : s === 'list' ? listSheet() : s === 'felt' ? feltSheet() : s === 'shape' ? `<div class="scroll">${shapePick()}</div><div class="go"><button class="big" data-a="close">Done</button></div>` : byId(s) ? pieceSheet(s) : ''; }
+function sheetHtml() { const s = ui.sheet; return s === 'why' ? whySheet() : s === 'form' ? formSheet() : s === 'list' ? listSheet() : s === 'felt' ? feltSheet() : byId(s) ? pieceSheet(s) : ''; }
 let shown = '', sheetShown = null;
 function draw() {
   const m = $('#app'); if (!ready) { m.innerHTML = waiting(); return; } if (!st.started) { m.innerHTML = welcome(); shown = ''; return; }
@@ -256,9 +253,7 @@ const DO = {
   unlist(v) { st.ideas.list = st.ideas.list.filter((x) => x !== v); save(); draw(); },
   bought(v) { const { id, rule, why, tip, ...i } = IDEAS.find((x) => x.id === v); startForm(i.kind); Object.assign(ui.form.p, i, { hex: i.hex || ui.form.p.hex }); ui.form.from = v; delete ui.form.p.name; draw(); },
   tab(v) { ui.tab = v; draw(); },
-  me(v, k) { st.me[k] = k === 'shape' ? v : +v; if (k === 'shape') st.me.moved = {}; save(); draw(); if (k === 'shape' && !ui.sheet) { ui.sheet = 'shape'; draw(); } },
-  flag(v) { st.me[v] = !st.me[v]; save(); draw(); },
-  move(v) { const yes = lists(st.me).yes.includes(v); st.me.moved[v] = yes ? 'no' : 'yes'; save(); draw(); },
+  me(v, k) { st.me[k] = +v; save(); draw(); },
   async export() {
     const f = new File([JSON.stringify(st)], `fit-check-${today()}.json`, { type: 'application/json' });
     if (window.claude?.use) { try { const d = await window.claude.use('downloads'); if (!d) throw 0; await d.save({ filename: f.name, data: f }); } catch { say('The copy wasn’t saved.'); } return; }

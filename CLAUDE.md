@@ -6,6 +6,7 @@
 - It must not look like Hotel Mamá.
 - Advice is a starting point. How someone feels in a piece always counts for more than a rule. Never write anything unkind about a body.
 - Saved data must survive every update: keep the `fit-check-v1` key and the shapes in `fresh()`.
+- The Me page has no shape section, because the owner didn’t find it useful. The saved shape answers still steer Ideas and Pick for me, so keep them.
 - Clothes can be added in bulk with Me → More → Paste. `readClothes` in `rules.js` says what it understands.
 - `USES` in `rules.js` lists what clothes are for. A piece's `use` holds one or more. The row to switch between them only shows once two are in use.
 - Bump `VERSION` in both `sw.js` and `app.js`, and run all four tests (`tools/`) before shipping.

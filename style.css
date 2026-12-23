@@ -50,9 +50,6 @@ h1{font-size:27px;font-weight:700;line-height:1.15}
 .b{padding:18px 22px;display:flex;flex-direction:column;gap:12px}
 .fill{flex:1 0 auto}
 .yellow{background:#FFD25E;color:#132C91}.pink{background:#FFB7CE;color:#7D0B34}.blue{background:#A9C3F5;color:#132C91}.orange{background:#F0693E;color:#430813}.green{background:#1F6B4C;color:#D6F78F}.teal{background:#7FD1C0;color:#0A3A35}.purple{background:#C3B0F7;color:#2E1270}.ink{background:var(--ink);color:#fff}
-.rows{display:flex;flex-direction:column}
-.rows button{min-height:47px;padding:8px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid currentColor;font-weight:500}
-.rows b{font-weight:700}
 .opts{display:flex;gap:7px;flex-wrap:wrap}
 .opts button{flex:1 1 auto;min-width:46px;min-height:46px;padding:0 9px;border-radius:23px;background:#fff;text-align:center;white-space:nowrap}
 .opts [aria-pressed=true]{color:#fff;background:#132C91}

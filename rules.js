@@ -57,7 +57,6 @@ export function lists(me) {
   for (const [k, v] of Object.entries(me.moved || {})) if (RULES[k]) { yes.delete(k); no.delete(k); (v === 'yes' ? yes : no).add(k); }
   const order = Object.keys(RULES), sort = (x) => order.filter((k) => x.has(k)); return { yes: sort(yes), no: sort(no) };
 }
-export const shapeName = (me) => [SHAPES[me.shape]?.t, me.bust && 'fuller bust', me.petite && 'petite'].filter(Boolean).join(', ');
 
 const pal = (t) => t.split(',').map((x) => x.split(':'));
 const PAL = {
