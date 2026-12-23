@@ -4,7 +4,7 @@ import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, RULES, SHAPES, lists, shapeName, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
 
-const VERSION = 11; // the same number as in sw.js
+const VERSION = 12; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -46,7 +46,7 @@ function newDay() {
 }
 const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 const wornToday = (o) => st.wears.find((w) => w.day === today() && same(w.ids, list(o).map((p) => p.id)));
-function size() { const m = $('#app'), w = Math.min(m.clientWidth || 390, 520), h = m.clientHeight || 844, safe = parseFloat(getComputedStyle(m).paddingTop) || 0, n = $('nav')?.offsetHeight || 62; return (h - safe - n - 142 - (inUse().length > 1 ? 62 : 0)) * 390 / w; }
+function size() { const m = $('#app'), w = Math.min(m.clientWidth || 390, 520), h = m.clientHeight || 844, safe = parseFloat(getComputedStyle(m).paddingTop) || 0, n = $('nav')?.offsetHeight || 62; return (h - safe - n - 134 - (inUse().length > 1 ? 62 : 0)) * 390 / w; }
 const SAYS = { calm: 'Very calm', good: 'Good match', loud: 'Bit loud', flat: 'Bit flat' };
 function todayPage() {
   const o = wearing(), H = Math.max(360, size()), dress = o.top?.kind === 'dress', hs = dress ? { top: H * 0.787, shoe: H * 0.213 } : { top: H * 0.432, bottom: H * 0.355, shoe: H * 0.213 };
@@ -58,7 +58,7 @@ function todayPage() {
   };
   const worn = whole(o) && wornToday(o), m = whole(o) ? mood(list(o)).k : '', text = worn ? 'Looking good' : SAYS[m] || 'Nearly there';
   return `${modes()}<div class="bands">${slot('top', 0)}${slot('bottom', 1)}${slot('shoe', 2)}</div>
-  <div class="verdict"><button class="why" data-a="why" ${whole(o) ? '' : 'disabled'} aria-label="${text}. See why">${word(text, 236, 56, '#fff', 2)}${whole(o) ? '<span>See why</span>' : ''}</button>${whole(o) ? `<div class="do"><button class="big check" data-a="another" aria-label="Pick for me">${checks(8, 3, 40)}${word('Pick for me', 226, 54, '#430813', 1, '', 2.6)}</button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
+  <div class="verdict"><button class="why" data-a="why" ${whole(o) ? '' : 'disabled'} aria-label="${text}. See why"><b>${text}</b>${whole(o) ? '<span>See why</span>' : ''}</button>${whole(o) ? `<div class="do"><button class="big check" data-a="another" aria-label="Pick for me">${checks(8, 3, 40)}${word('Pick for me', 226, 54, '#430813', 1, '', 2.6)}</button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
 }
 function whySheet() {
   const o = wearing(), ps = list(o), m = mood(ps), good = [], tweak = []; ps.forEach((p) => { const c = check(p, st.me); good.push(...c.good); tweak.push(...c.tweak); });
