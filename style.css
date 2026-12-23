@@ -14,9 +14,9 @@ main{height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:colum
 .scroll>*{flex-shrink:0}
 .page{flex:1;min-height:0;display:flex;flex-direction:column}
 .scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
-nav{display:flex;justify-content:space-between;padding:0 18px calc(var(--low) + 6px);color:#fff;flex:none}
-nav button{padding:16px 6px;min-width:48px;text-align:center}
-nav [aria-current]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+nav{display:flex;justify-content:space-between;padding:6px 16px calc(var(--low) + 6px);color:#fff;flex:none}
+nav button{position:relative;padding:12px 8px;min-width:52px;text-align:center}nav span{position:relative}
+.ring{position:absolute;inset:0 -5px;width:calc(100% + 10px);height:100%;overflow:visible}.ring path{vector-effect:non-scaling-stroke}
 .bar{height:78px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px;color:#fff}
 .bar .r{display:flex;gap:8px}
 .pill{height:46px;padding:0 18px;border-radius:23px;background:#fff;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
@@ -76,7 +76,10 @@ label.pill:focus-within{outline:3px solid #132C91;outline-offset:2px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheet .band{width:100%;height:auto;flex:none}
 .sheet .fig{display:flex;justify-content:space-around;align-items:center;padding:16px;flex:none}
-#say{position:fixed;left:16px;right:16px;bottom:calc(var(--low) + 74px);max-width:488px;margin:auto;z-index:9;pointer-events:none}
-#say div{background:#fff;color:#141414;border-radius:27px;padding:0 8px 0 22px;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 0 0 3px #141414;pointer-events:auto}
-#say button{padding:12px 14px;text-decoration:underline;text-underline-offset:5px}
+/* a message, which takes the place of the tabs for a few seconds */
+#say{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:auto;z-index:9;pointer-events:none}
+#say div{background:#FFD25E;color:#132C91;padding:4px 10px calc(var(--low) + 4px) 22px;min-height:calc(var(--low) + 62px);display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.2;pointer-events:auto;animation:in .2s ease-out}
+main:has(.sheet .go)~#say{bottom:calc(var(--low) + 78px)}main:has(.sheet .go)~#say div{padding-bottom:4px;min-height:62px}
+#say button{padding:9px 10px;flex:none}
+@keyframes in{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

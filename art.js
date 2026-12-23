@@ -55,6 +55,9 @@ export function word(text, w, h, fill, seed = 1, label = text, fat = 1.6) {
   return `<svg class="word" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">${ink(line(clean(text), 3, 3, w - 6, h - 6, seed), fill, fat)}</svg>`;
 }
 
+// A loop drawn around something with a paint pen. It stretches to fit.
+export const ring = (c) => `<svg class="ring" viewBox="0 0 120 60" preserveAspectRatio="none" fill="none" stroke="${c}" stroke-linecap="round" aria-hidden="true"><path stroke-width="4" d="M84 6C52 0 12 8 6 28 2 46 34 56 66 55 98 54 117 42 114 26 111 10 78 3 40 9"/><path stroke-width="2" d="M90 8C60 1 16 8 8 29 5 44 36 53 66 52"/></svg>`;
+
 // The wobbly yellow and orange checks from the app's icon, as a background.
 export function checks(cols, rows, size = 26) {
   const at = (x, y) => { const n = hash(`check${x},${y}`); return [r1(x * size + (n % 9) - 4), r1(y * size + ((n >> 4) % 9) - 4)].join(' '); }; let d = '';

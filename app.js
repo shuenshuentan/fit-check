@@ -1,10 +1,10 @@
 // Fit Check. Everything is saved on this phone, under KEY, or by cloud.js when opened on claude.ai. Old data must keep opening after every update.
-import { checks, band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
+import { checks, ring, band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes, outer } from './rules.js';
 
-const VERSION = 15; // the same number as in sw.js
+const VERSION = 16; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -18,7 +18,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const byId = (id) => st.pieces.find((p) => p.id === id);
 if (navigator.standalone) document.documentElement.classList.add('home'); // on an iPhone, opened from the Home Screen
 let sayTimer, undo;
-function say(text, back) { undo = back; $('#say').innerHTML = `<div style="${back ? '' : 'padding-right:22px'}"><span>${esc(text)}</span>${back ? '<button data-a="undo">Undo</button>' : ''}</div>`; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('#say').innerHTML = ''; }, back ? 6000 : 3500); }
+function say(text, back) { undo = back; $('#say').innerHTML = `<div data-a="hush"><span>${esc(text)}</span>${back ? `<button data-a="undo" aria-label="Undo">${word('Undo', 82, 36, '#132C91', 1, '', 2)}</button>` : ''}</div>`; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('#say').innerHTML = ''; }, back ? 6000 : 3500); }
 const snap = () => { const was = JSON.stringify(st); return () => { st = tidy(JSON.parse(was)); save(); draw(); }; };
 
 // ---------- today
@@ -202,7 +202,7 @@ let shown = '', sheetShown = null;
 function draw() {
   const m = $('#app'); if (!ready) { m.innerHTML = waiting(); return; } if (!st.started) { m.innerHTML = welcome(); shown = ''; return; }
   const was = m.querySelector('.page .scroll')?.scrollTop || 0, in1 = m.querySelector('.sheet .scroll')?.scrollTop || 0, at = ui.page + ui.tab + ui.view, html = ui.sheet ? sheetHtml() : ''; if (!html) ui.sheet = null;
-  const nav = `<nav>${[['today', 'Today'], ['closet', 'Closet'], ['ideas', 'Ideas'], ['me', 'Me']].map(([k, t]) => `<button data-a="go" data-v="${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`;
+  const nav = `<nav>${[['today', 'Today'], ['closet', 'Closet'], ['ideas', 'Ideas'], ['me', 'Me']].map(([k, t]) => `<button data-a="go" data-v="${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${ui.page === k ? ring('#FFD25E') : ''}<span>${t}</span></button>`).join('')}</nav>`;
   if (!$('nav')) m.innerHTML = nav;
   m.innerHTML = `<div class="page" ${ui.sheet ? 'inert' : ''}>${PAGES[ui.page]()}</div>${nav.replace('<nav', ui.sheet ? '<nav inert' : '<nav')}${ui.sheet ? `<div class="sheet" role="dialog" aria-modal="true" ${ui.sheet === sheetShown ? 'style="animation:none"' : ''}>${html}</div>` : ''}`;
   if (shown === at) { const s = m.querySelector('.page .scroll'); if (s) s.scrollTop = was; }
@@ -218,6 +218,7 @@ function change(k, d, keys) { // keys: moved without touching, so the focus has 
 const skip = [];
 const DO = {
   undo() { $('#say').innerHTML = ''; undo?.(); undo = null; },
+  hush() { $('#say').innerHTML = ''; },
   go(v) { ui.page = v; ui.sheet = null; draw(); },
   close() { ui.sheet = null; ui.form = null; draw(); },
   sheet(v) { ui.sheet = v; draw(); },
