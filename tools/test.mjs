@@ -27,4 +27,11 @@ for (const kind of Object.keys(R.TYPES)) for (const type of R.TYPES[kind]) for (
   const p = { id: 'a', name: 'My ' + type, kind, type, hex: '#CC2430', pattern, ...R.defaults(kind, type) };
   for (const [k, , all] of R.asks(p)) for (const a of all) for (const h of [90, 250, 560]) assert.ok(!/NaN|undefined/.test(band({ ...p, [k]: a }, h, grounds([p])[0])), type + k + a);
 }
+// Quiet colours are told apart: light with dark, one colour, warm with blue, and two darks that nearly match.
+const T = (hex, x) => ({ kind: 'top', type: 'T-shirt', hex, len: 'Hip', fit: 'Skims', ...x }), B = (hex, x) => ({ kind: 'bottom', type: 'Trousers', hex, fit: 'Straight', ...x }), W = { kind: 'shoe', type: 'Trainers', hex: '#FBFBF9' };
+assert.equal(R.mood([T('#FBFBF9'), B('#2B2B2E'), W]).k, 'good'); assert.equal(R.mood([T('#2B2B2E'), B('#26365C'), W]).k, 'flat'); assert.equal(R.mood([T('#8CA9C9', { type: 'Denim jacket' }), B('#9DBBDD', { type: 'Jeans' }), W]).k, 'flat');
+assert.ok(R.mood([T('#2B2B2E'), B('#2B2B2E'), W]).v > R.mood([T('#2B2B2E'), B('#4E3426'), W]).v); assert.match(R.mood([T('#B98A4E'), B('#4B73AE'), W]).why, /warm/);
+assert.ok(R.mood([T('#FBFBF9', { len: 'Waist', fit: 'Loose' }), B('#2B2B2E', { fit: 'Barrel' }), W]).v > R.mood([T('#FBFBF9', { fit: 'Loose' }), B('#2B2B2E', { fit: 'Barrel' }), W]).v);
+// Asking again gives something new each time, and never repeats.
+const seen = []; for (let i = 0; i < 12; i++) seen.push(R.outfitKey(R.pick(R.SAMPLES, me, [], '2027-01-05', seen))); assert.equal(new Set(seen).size, 12);
 console.log('advice and drawings: all good');

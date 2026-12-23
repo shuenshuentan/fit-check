@@ -33,9 +33,10 @@ h1{font-size:27px;font-weight:700;line-height:1.15}
 .slot .band{width:100%;height:100%;pointer-events:none}
 .slot.l .band{animation:l .3s ease-out}.slot.r .band{animation:r .3s ease-out}
 @keyframes l{from{transform:translateX(70px)}}@keyframes r{from{transform:translateX(-70px)}}
-.verdict{height:74px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 0 14px}
-.verdict .why{flex:1;height:100%;display:flex;align-items:center}.verdict .word{width:100%;max-width:236px;height:auto}
-.verdict .big{flex:none;height:50px;min-width:104px}
+.verdict{height:112px;flex:none;display:flex;flex-direction:column;justify-content:center;padding:0 16px}
+.verdict .why{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff}.verdict .word{width:auto;height:46px;flex:none}
+.verdict span{text-decoration:underline;text-underline-offset:6px;white-space:nowrap}
+.do{display:flex;gap:10px}.do .big{height:50px}
 /* closet */
 .grid{display:grid;grid-template-columns:1fr 1fr}
 .grid button{overflow:hidden}.grid .band{width:100%;height:auto}.grid .full{grid-column:1/-1}

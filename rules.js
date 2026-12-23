@@ -1,5 +1,5 @@
 // The advice. No drawing and no saving in here, so it can be tested on its own.
-import { dist, hash } from './art.js';
+import { dist, hash, lum } from './art.js';
 
 export const COLOURS = [['White', '#FBFBF9'], ['Cream', '#F3E4C3'], ['Beige', '#D8C09A'], ['Camel', '#B98A4E'], ['Brown', '#6B432B'], ['Grey', '#9A9DA3'], ['Charcoal', '#4A4D55'], ['Black', '#2B2B2E'], ['Navy', '#26365C'], ['Denim', '#4B73AE'], ['Sky', '#9CC0E8'], ['Cobalt', '#2747C7'], ['Teal', '#17757A'], ['Emerald', '#0B7A55'], ['Olive', '#6B7A3E'], ['Sage', '#9CAB7A'], ['Yellow', '#F2C230'], ['Orange', '#E5702A'], ['Rust', '#A8442A'], ['Red', '#CC2430'], ['Burgundy', '#7A1B34'], ['Berry', '#9C2A52'], ['Hot pink', '#D9337F'], ['Pink', '#EC82AC'], ['Lilac', '#B9A8DC'], ['Purple', '#6A3FB5']];
 export const nearest = (h) => COLOURS.map((c) => [dist(c[1], h), c]).sort((a, b) => a[0] - b[0])[0][1];
@@ -78,7 +78,33 @@ export function check(p, me) {
   if (isTop(p) && p.fit === 'Close' && me.bust) tweak.push('Check it lies flat across the bust, with no pulling.');
   return { good: [...new Set(good)], tweak: [...new Set(tweak)] };
 }
-// How the colours get on: calm, good or loud.
+// Blacks, whites, tans, greens and denims all get on, so what matters is light against dark, warm against cool, and shape.
+// `v` is how strong the match is, and `more` says the rest of why.
+const warmth = (h) => { const n = parseInt(h.slice(1), 16), d = (n >> 16) - (n & 255); return d > 18 ? 1 : d < -18 ? -1 : 0; };
+const isDenim = (p) => (p.type === 'Jeans' || p.type === 'Denim jacket') && warmth(p.hex) < 0;
+function quiet(pieces) {
+  const top = pieces.find((p) => p.kind === 'top'), low = pieces.find((p) => p.kind === 'bottom'), shoe = pieces.find((p) => p.kind === 'shoe'), more = [];
+  if (!top || !low) return { k: 'calm', v: 0, why: 'Quiet colours that all get on. Easy to wear.', more };
+  const far = dist(top.hex, low.hex), step = Math.abs(lum(top.hex) - lum(low.hex)), warm = warmth(top.hex) * warmth(low.hex), roomy = ['Wide', 'Barrel'].includes(low.fit); let v = 0, k, why;
+  if (isDenim(top) && isDenim(low)) [v, why] = step > 0.2 ? [2, 'Light denim with dark denim. The clear difference makes it look planned.'] : [-2, 'The two denims are close but don’t match. Swap one for a lighter or darker one.'];
+  else if (far < 45) [v, why] = [2, 'One colour from top to bottom, which makes one long line.'];
+  else if (step < 0.14 && lum(top.hex) < 0.35) [v, why] = [-2, 'Two dark colours that nearly match, so they blur together. Swap one for something lighter.'];
+  else if (step < 0.14 && lum(top.hex) > 0.8) [v, why] = [1, 'Soft whites together, which looks fresh and simple.'];
+  else if (warm < 0) [v, why] = [2.5, 'Something warm with something blue. They bring each other out.'];
+  else if (step > 0.45) [v, why] = [2, 'Light against dark, so each piece stands out.'];
+  else if (warm > 0) [v, why] = [1.5, 'Warm, earthy colours that belong together.'];
+  else [v, why] = [0.5, 'Quiet colours that all get on. Easy to wear.'];
+  if (v < 0) k = 'flat';
+  if (shoe) {
+    const a = dist(shoe.hex, top.hex) < 60, b = dist(shoe.hex, low.hex) < 60;
+    if (a && !b) { v += 1; more.push('The shoes repeat the colour of the top, which ties it together.'); } else if (b && !a) { v += 0.5; more.push('The shoes carry on from the bottoms, so your legs look longer.'); }
+  }
+  if (roomy && top.len === 'Waist') { v += 1; more.push('Short on top and roomy below, so the shapes balance.'); }
+  else if (top.len === 'Waist' && low.fit !== 'Slim') v += 0.5;
+  else if (roomy && top.fit === 'Loose') { v -= 1.5; more.push('Both halves are loose. Tuck in the front so you can see your waist.'); }
+  return { k: k || (v >= 3 ? 'good' : 'calm'), v, why, more };
+}
+// How the colours get on: calm, good, loud, or flat when two shades are too close.
 export function mood(pieces) {
   const loud = pieces.map((p) => nearest(p.hex)[0]).filter((n) => n in HUE && !SOFT.includes(n)), hues = [...new Set(loud)].map((n) => HUE[n]), busy = pieces.filter((p) => p.pattern && p.pattern !== 'Plain').length;
   const gap = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
@@ -87,7 +113,7 @@ export function mood(pieces) {
   if (hues.length === 2) { const g = gap(...hues); return g <= 40 ? { k: 'good', why: 'The two strong colours are close cousins, so they look planned.' } : g >= 140 ? { k: 'good', why: 'The two strong colours are opposites, and that works.' } : { k: 'loud', why: 'The two strong colours are pulling against each other.' }; }
   if (hues.length === 1) return { k: 'good', why: busy ? 'One strong colour and one pattern. Just enough going on.' : 'One strong colour, and everything else lets it shine.' };
   if (busy) return { k: 'good', why: 'One pattern, with quiet colours around it.' };
-  return { k: 'calm', why: 'Quiet colours that all get on. Easy to wear.' };
+  return quiet(pieces);
 }
 export const FEEL = { 2: 3, 1: 0, 0: -4 };
 export function outfits(pieces) {
@@ -98,16 +124,16 @@ export function outfits(pieces) {
 }
 const key = (o) => o.map((p) => p.id).sort().join('+');
 export const outfitKey = key;
-// Pick something good for today that hasn't been worn lately.
+// Pick something good for today that hasn't been worn lately. After a skip, it also tries to be different from the last one.
 export function pick(pieces, me, wears, day, skip = []) {
   const all = outfits(pieces); if (!all.length) return null;
   const recent = wears.slice(-6).flatMap((w) => w.ids), felt = {}; for (const w of wears) if (w.feel != null) felt[[...w.ids].sort().join('+')] = w.feel;
   const step = Math.max(1, Math.ceil(all.length / 4000)), good = Object.fromEntries(pieces.map((p) => { const c = check(p, me); return [p.id, c.good.length - c.tweak.length]; }));
-  let best = null, top = -1e9;
+  let best = null, top = -1e9; const last = skip.at(-1)?.split('+') || [];
   all.forEach((o, i) => {
     if (i % step) return; const k = key(o); if (skip.includes(k)) return;
-    let v = { calm: 1, good: 3, loud: -4 }[mood(o).k] + (FEEL[felt[k]] ?? 0) * 1.5 + (hash(day + k) % 100) / 25;
-    for (const p of o) v += (FEEL[p.feel] ?? 0) + good[p.id] * 0.7 - (recent.includes(p.id) ? 1.5 : 0);
+    const m = mood(o); let v = { calm: 1, good: 2.5, loud: -4, flat: -2 }[m.k] + (m.v || 0) * 0.8 + (FEEL[felt[k]] ?? 0) * 1.5 + (hash(day + k) % 100) / 28 - (Object.keys(USES).some((u) => o.every((p) => usesOf(p).includes(u))) ? 0 : 3);
+    for (const p of o) v += (FEEL[p.feel] ?? 0) + good[p.id] * 0.7 - (recent.includes(p.id) ? 1.5 : 0) - (last.includes(p.id) ? 1.5 : 0);
     if (v > top) { top = v; best = o; }
   });
   return best;

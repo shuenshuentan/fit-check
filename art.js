@@ -9,7 +9,7 @@ export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 export const hex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 export const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * t)); };
 export const dist = (a, b) => { const x = rgb(a), y = rgb(b), m = (x[0] + y[0]) / 2, d = x.map((v, i) => v - y[i]); return Math.sqrt((2 + m / 256) * d[0] ** 2 + 4 * d[1] ** 2 + (2 + (255 - m) / 256) * d[2] ** 2); };
-const lum = (h) => { const [a, b, c] = rgb(h); return (a * 0.3 + b * 0.59 + c * 0.11) / 255; };
+export const lum = (h) => { const [a, b, c] = rgb(h); return (a * 0.3 + b * 0.59 + c * 0.11) / 255; };
 const shade = (h) => lum(h) < 0.2 ? mix(h, '#000000', 0.45) : mix(h, '#000000', 0.22);
 const light = (h) => mix(h, '#FFFFFF', lum(h) < 0.2 ? 0.14 : 0.2);
 
