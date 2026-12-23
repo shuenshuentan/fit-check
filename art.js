@@ -20,18 +20,24 @@ function line(text, x, y, w, h, seed = 0, gap = 4) {
   const cs = [...text], tall = cs.map((c) => c === ' ' ? 30 : (LETTERS[c] || LETTERS['-']).w);
   const k = Math.min((w - gap * (cs.length - 1)) / tall.reduce((a, b) => a + b, 0), h / 100 * 1.75);
   const high = Math.min(h, k * 100 * 3.4), top = y + (h - high) / 2;
-  let cx = x, d = '';
+  let cx = x; const shapes = [];
   cs.forEach((c, i) => {
     const g = LETTERS[c];
     if (g) {
       const up = high * 0.06 * (1 + Math.sin(i * 1.7 + seed)), low = high * 0.06 * (1 + Math.sin(i * 2.3 + seed * 2 + 1));
       const small = g.h < 80, room = high - up - low, ky = small ? k : room / g.h;
       const oy = small ? top + up + (c === "'" ? 0 : (room - g.h * ky) / 2) : top + up;
-      for (const p of g.p) { for (let j = 0; j < p.length; j += 2) d += (j ? 'L' : 'M') + r1(cx + p[j] * k) + ' ' + r1(oy + p[j + 1] * ky); d += 'Z'; }
+      for (const p of g.p) shapes.push(p.map((v, j) => j % 2 ? oy + v * ky : cx + v * k));
     }
     cx += tall[i] * k + gap;
   });
-  return d;
+  // Some letters reach past their own height, so squeeze the line back into its box if it sticks out.
+  const fit = (axis, from, size) => {
+    const all = shapes.flatMap((p) => p.filter((_, j) => j % 2 === axis)), lo = Math.min(...all), hi = Math.max(...all), a = Math.max(lo, from), b = Math.min(hi, from + size);
+    if (a === lo && b === hi) return (v) => v; const s = Math.min(1, size / (hi - lo)), start = Math.min(a, from + size - (hi - lo) * s); return (v) => start + (v - lo) * s;
+  };
+  const fx = fit(0, x, w), fy = fit(1, y, h);
+  return shapes.map((p) => p.map((v, j) => j % 2 ? r1(fy(v)) : (j ? 'L' : 'M') + r1(fx(v)) + ' ').join('') + 'Z').join('');
 }
 const ink = (d, fill, fat = 2.4) => `<path d="${d}" fill="${fill}" fill-rule="evenodd" stroke="${fill}" stroke-width="${fat}" stroke-linejoin="round"/>`;
 // Split a name into at most `max` lines of similar length.
@@ -45,8 +51,8 @@ export function split(name, max = 2) {
   };
   go(1, [w[0]]); return best;
 }
-export function word(text, w, h, fill, seed = 1, label = text) {
-  return `<svg class="word" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">${ink(line(clean(text), 3, 3, w - 6, h - 6, seed), fill, 1.6)}</svg>`;
+export function word(text, w, h, fill, seed = 1, label = text, fat = 1.6) {
+  return `<svg class="word" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">${ink(line(clean(text), 3, 3, w - 6, h - 6, seed), fill, fat)}</svg>`;
 }
 
 // The wobbly yellow and orange checks from the app's icon, as a background.
@@ -144,12 +150,13 @@ export function grounds(pieces, taken = []) {
 }
 // A full band: painted name on one side, the piece on the other. `h` is its height when it is 390 wide.
 export function band(p, h, ground, cls = '') {
-  const [bg, fg] = ground, seed = hash(p.name) % 9; let art, box = [];
-  if (p.kind === 'shoe') { const s = 1.02 * Math.min(h / 150, 1.35), x = 390 - 184 * s - 1, y = h - 158 * s - 2; art = `translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})`; const tall = p.type === 'Boots', m = h * 0.49; box = [[10, 7, x + (tall ? 8 : 26) * s - 10, m - 9], [10, m + 3, x + 14 * s - 10, h - m - 10]]; }
-  else if (p.kind === 'bottom') { const s = 1.36 * h / 250, x = -62 * s / 1.36 - (p.fit === 'Wide' || p.fit === 'Barrel' ? -14 : 0), e = { Slim: 146, Straight: 154, Wide: 172, Barrel: 168 }[p.fit] ?? 154, long = p.len === 'Long' ? 1 : 0.8, m = h * 0.52, a = x + (p.fit === 'Barrel' ? 164 : 138) * s + 10, b = x + (134 + (e - 134) * long) * s + 6 + (p.type === 'Skirt' ? 8 : 0); art = `translate(${r1(x)} ${r1(-4 * s / 1.36)}) scale(${r1(s * 100) / 100})`; box = [[a, 9, 382 - a, m - 12], [b, m + 4, 382 - b, h - m - 12]]; }
+  const [bg, fg] = ground, seed = hash(p.name) % 9, edge = h < 130 ? 12 : 15; let art, box = [];
+  const high = (n) => (h - 2 * edge - (n - 1) * 9) / n, down = (n, i) => edge + i * (high(n) + 9);
+  if (p.kind === 'shoe') { const s = 1.02 * Math.min(h / 150, 1.35), x = 390 - 184 * s - 1, y = h - 158 * s - 2; art = `translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})`; const tall = p.type === 'Boots'; box = [[14, down(2, 0), x + (tall ? 8 : 26) * s - 18, high(2)], [14, down(2, 1), x + 14 * s - 18, high(2)]]; }
+  else if (p.kind === 'bottom') { const s = 1.36 * h / 250, x = -62 * s / 1.36 - (p.fit === 'Wide' || p.fit === 'Barrel' ? -14 : 0), e = { Slim: 146, Straight: 154, Wide: 172, Barrel: 168 }[p.fit] ?? 154, long = p.len === 'Long' ? 1 : 0.8, a = x + (p.fit === 'Barrel' ? 164 : 138) * s + 10, b = x + (134 + (e - 134) * long) * s + 6 + (p.type === 'Skirt' ? 8 : 0); art = `translate(${r1(x)} ${r1(-4 * s / 1.36)}) scale(${r1(s * 100) / 100})`; box = [[a, down(2, 0), 376 - a, high(2)], [b, down(2, 1), 376 - b, high(2)]]; }
   else if (p.kind === 'dress' && h > 380) { const rows = split(p.name, 2), hh = Math.min(h * 0.15, 84), y = 14 + rows.length * hh, s = Math.min((h - y - 6) / 214, 2); art = `translate(${r1(195 - 100 * s)} ${r1(y - 14 * s + 8)}) scale(${r1(s * 100) / 100})`; box = rows.map((_, i) => [14, 12 + i * hh, 362, hh - 8]); }
-  else { const s = Math.min(1.42 * h / 304, 1.6), x = 390 - 151 * s, m = h * 0.47, slv = p.sleeve === 'None' ? 40 : p.sleeve === 'Short' ? 14 : 10; art = `translate(${r1(x)} ${r1(14 * s / 1.42)}) scale(${r1(s * 100) / 100})`; const n = split(p.name).some((t) => t.length > 9) && split(p.name, 3).length > 2 ? 3 : 2, a = x + (p.sleeve === 'None' ? 52 : p.sleeve === 'Short' ? 24 : 29) * s - 14, b = x + slv * s - 16;
-    box = n === 3 ? [0, 1, 2].map((i) => [12, 10 + i * (h - 16) / 3, i ? b : a, (h - 16) / 3 - 9]) : [[12, 10, a, m - 13], [12, m + 4, b, h - m - 13]]; }
+  else { const s = Math.min(1.42 * h / 304, 1.6), x = 390 - 151 * s, slv = p.sleeve === 'None' ? 40 : p.sleeve === 'Short' ? 14 : 10; art = `translate(${r1(x)} ${r1(14 * s / 1.42)}) scale(${r1(s * 100) / 100})`; const n = split(p.name).some((t) => t.length > 9) && split(p.name, 3).length > 2 ? 3 : 2, a = x + (p.sleeve === 'None' ? 52 : p.sleeve === 'Short' ? 18 : 23) * s - 14, b = x + slv * s - 16;
+    box = n === 3 ? [0, 1, 2].map((i) => [14, down(3, i), (i ? b : a) - 2, high(3)]) : [[14, down(2, 0), a - 2, high(2)], [14, down(2, 1), b - 2, high(2)]]; }
   const rows = split(p.name, box.length);
   if (rows.length === 1 && box.length > 1) box = [[Math.max(box[0][0], box[1][0]), h * 0.16, Math.min(box[0][0] + box[0][2], box[1][0] + box[1][2]) - Math.max(box[0][0], box[1][0]), h * 0.68]];
   const text = rows.map((t, i) => line(t, ...box[i], seed + i * 2)).join('');

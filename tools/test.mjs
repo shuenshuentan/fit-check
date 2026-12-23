@@ -34,4 +34,8 @@ assert.ok(R.mood([T('#2B2B2E'), B('#2B2B2E'), W]).v > R.mood([T('#2B2B2E'), B('#
 assert.ok(R.mood([T('#FBFBF9', { len: 'Waist', fit: 'Loose' }), B('#2B2B2E', { fit: 'Barrel' }), W]).v > R.mood([T('#FBFBF9', { fit: 'Loose' }), B('#2B2B2E', { fit: 'Barrel' }), W]).v);
 // Asking again gives something new each time, and never repeats.
 const seen = []; for (let i = 0; i < 12; i++) seen.push(R.outfitKey(R.pick(R.SAMPLES, me, [], '2027-01-05', seen))); assert.equal(new Set(seen).size, 12);
+// Painted words stay clear of the top and bottom of their band, at every height the app uses.
+for (const p of [...R.SAMPLES, ...R.IDEAS.map((x) => ({ hex: '#9C2A52', ...x }))]) for (const h of { top: [130, 190, 304], dress: [250, 304, 420], bottom: [105, 155, 250], shoe: [65, 95, 150] }[p.kind]) {
+  const ys = [...band(p, h, grounds([p])[0]).match(/<path d="([^"]*)"/)[1].matchAll(/[ML]-?[\d.]+ (-?[\d.]+)/g)].map((x) => +x[1]); assert.ok(Math.min(...ys) >= 11.9 && Math.max(...ys) <= h - 11.9, `${p.name} at ${h} touches the edge`);
+}
 console.log('advice and drawings: all good');

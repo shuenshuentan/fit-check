@@ -1,6 +1,7 @@
 @font-face{font-family:Archivo;src:url('fonts/archivo.woff2') format('woff2');font-weight:400 700;font-display:swap}
-/* On an iPhone, iOS blurs about 35px of the page below the status bar and offers no way to turn that off, so everything starts lower. */
-:root{color-scheme:light;--ink:#141414;--top:calc(env(safe-area-inset-top) + min(env(safe-area-inset-top),28px));--low:env(safe-area-inset-bottom)}
+:root{color-scheme:light;--ink:#141414;--top:env(safe-area-inset-top);--low:env(safe-area-inset-bottom)}
+/* From an iPhone's Home Screen the page starts below the status bar, so its safe area is 0, but iOS still blurs the first 36px or so and that can't be turned off. */
+.home{--top:calc(env(safe-area-inset-top) + 30px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--ink)}
 body{font:600 19px/1.3 Archivo,system-ui,sans-serif;color:var(--ink);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
@@ -33,12 +34,12 @@ h1{font-size:27px;font-weight:700;line-height:1.15}
 .slot .band{width:100%;height:100%;pointer-events:none}
 .slot.l .band{animation:l .3s ease-out}.slot.r .band{animation:r .3s ease-out}
 @keyframes l{from{transform:translateX(70px)}}@keyframes r{from{transform:translateX(-70px)}}
-.verdict{height:112px;flex:none;display:flex;flex-direction:column;justify-content:center;padding:0 16px}
-.verdict .why{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff}.verdict .word{width:auto;height:46px;flex:none}
-.verdict span{text-decoration:underline;text-underline-offset:6px;white-space:nowrap}
-.do{display:flex;gap:10px}.do .big{height:50px;flex:1 1 0;padding:0}
-.check{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0}
-.check .checks{position:absolute;inset:0;width:100%;height:100%}.check b{position:relative;padding:0 13px;border-radius:18px;background:#430813;color:#FFD25E;font-weight:700;line-height:36px;white-space:nowrap}
+.verdict{height:142px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 16px}
+.verdict .why{height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff}.why .word{flex:0 1 250px;height:auto;max-height:60px}
+.verdict span{flex:none;text-decoration:underline;text-underline-offset:6px;white-space:nowrap}
+.do{display:flex;gap:10px}.do .big{height:66px;flex:1 1 0;padding:0;border-radius:33px}
+.do .check{position:relative;overflow:hidden;flex:2.2 1 0;display:flex;align-items:center;justify-content:center;padding:0 19px}
+.check .checks{position:absolute;inset:0;width:100%;height:100%}.check .word{position:relative;width:100%;height:auto;max-width:236px}
 /* closet */
 .grid{display:grid;grid-template-columns:1fr 1fr}
 .grid button{overflow:hidden}.grid .band{width:100%;height:auto}.grid .full{grid-column:1/-1}
@@ -73,7 +74,7 @@ label.pill:focus-within{outline:3px solid #132C91;outline-offset:2px}
 .with div>div{height:92px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 /* sheets */
 .sheet{position:absolute;inset:0;z-index:5;background:var(--ink);color:#fff;display:flex;flex-direction:column;padding-top:var(--top);animation:up .22s ease-out}
-.sheet{padding-top:calc(var(--top) + min(env(safe-area-inset-top),8px))}
+.home .sheet{padding-top:calc(var(--top) + 8px)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheet .band{width:100%;height:auto;flex:none}
 .sheet .fig{display:flex;justify-content:space-around;align-items:center;padding:16px;flex:none}
