@@ -87,6 +87,13 @@ function jacket(p) {
   return P(`M80 22C88 34 112 34 120 22L126 60 122 ${b - 3}H78L74 60Z`, tee) + L('M82 26C90 40 110 40 118 26', shade(tee), 3) + P(A, h) + P(B, h) + pattern(p, A + B) + P('M78 18L70 40 84 50 80 62 91 84 90 56ZM122 18L130 40 116 50 120 62 109 84 110 56Z', li)
     + P('M58 98L62 76 61 130ZM142 98L138 76 139 130Z', s) + P(`M62 ${y}H84V${y + 24}H62ZM116 ${y}H138V${y + 24}H116Z`, s) + L('M16 146L44 152M184 146L156 152', s, 3);
 }
+// A jean jacket: buttoned up, with a collar, chest pockets and a band at the bottom.
+function trucker(p) {
+  const h = p.hex, s = shade(h), li = light(h), b = { Waist: 146, Hip: 190, Long: 218 }[p.len] ?? 146, f = p.fit === 'Loose' ? 9 : p.fit === 'Close' ? 0 : 4, l = 54 - f, r = 146 + f;
+  const body = `M76 20L100 34 124 20C142 25 150 29 156 34L${r} 104 ${r - 3} ${b - 10}V${b + 5}H${l + 3}V${b - 10}L${l} 104 44 34C50 29 58 25 76 20Z`, pocket = (x) => P(`M${x} 66H${x + 26}V77L${x + 13} 84 ${x} 77Z`, s) + `<circle cx="${x + 13}" cy="77" r="2.2" fill="${li}"/>`;
+  return P(SLEEVE.Long, h) + P(body, h) + pattern(p, SLEEVE.Long + body) + P(`M${l + 3} ${b - 10}H${r - 3}V${b + 5}H${l + 3}Z`, s) + L(`M${l + 1} 90V${b - 12}M${r - 1} 90V${b - 12}`, s, 3) + L(`M50 64H150M72 86L80 ${b - 12}M128 86L120 ${b - 12}`, s, 2) + L(`M100 40V${b + 5}`, s, 3) + pocket(64) + pocket(110)
+    + Array.from({ length: Math.floor((b - 46) / 22) }, (_, i) => `<circle cx="105" cy="${54 + i * 22}" r="2.8" fill="${li}"/>`).join('') + P('M76 20L100 40 82 56 62 30ZM124 20L100 40 118 56 138 30Z', li) + L('M14 144L44 151M186 144L156 151', s, 4);
+}
 const LEG = { Slim: [146, 107], Straight: [154, 108], Wide: [170, 107] };
 function bottom(p) {
   const h = p.hex, s = shade(h), li = light(h), y0 = { High: 6, Mid: 14, Low: 24 }[p.waist] ?? 10, len = { Long: 211, Midi: 168, Short: 98 }[p.len] ?? 211, wide = LEG[p.fit]?.[0] ?? 154, t = (len - 10) / 201, hem = 136 + (wide - 136) * (p.type === 'Skirt' ? Math.max(t, 0.75) * 1.25 : p.len === 'Short' ? Math.max(t, 0.7) : t);
@@ -95,6 +102,10 @@ function bottom(p) {
     return P(d, h) + pattern(p, d) + P(`M66 ${y0}H134L135 ${y0 + 13}H65Z`, li) + (p.fit === 'Slim' ? '' : L(`M84 ${y0 + 18}L${r1(200 - hem + (hem - 100) * 0.6)} ${len - 4}M116 ${y0 + 18}L${r1(hem - (hem - 100) * 0.6)} ${len - 4}`, s));
   }
   const crotch = Math.min(80, len - 16), d = `M66 ${y0}H134C137 ${y0 + 30} ${r1(hem - 5)} ${len - 60 > y0 + 32 ? len - 60 : y0 + 32} ${r1(hem)} ${len - 5}C${r1(hem)} ${len - 2} ${r1(hem - 2)} ${len} ${r1(hem - 5)} ${len}H112C109 ${len} 108 ${len - 2} 108 ${len - 5}L101 ${crotch}H99L92 ${len - 5}C92 ${len - 2} 91 ${len} 88 ${len}H${r1(205 - hem)}C${r1(202 - hem)} ${len} ${r1(200 - hem)} ${len - 2} ${r1(200 - hem)} ${len - 5}C${r1(205 - hem)} ${len - 60 > y0 + 32 ? len - 60 : y0 + 32} 63 ${y0 + 30} 66 ${y0}Z`;
+  if (p.fit === 'Barrel' && p.len !== 'Short') { // curves out at the knee and back in at the ankle
+    const k = y0 + (len - y0) * 0.58, e = `M66 ${y0}H134C142 ${y0 + 34} 172 ${r1(k - 34)} 170 ${r1(k + 6)} 168 ${r1(k + 36)} 156 ${len - 24} 152 ${len - 3}Q151 ${len} 148 ${len}H121C118 ${len} 117 ${len - 2} 117 ${len - 5}C118 ${r1(k + 20)} 112 ${r1(k - 10)} 101 ${crotch}H99C88 ${r1(k - 10)} 82 ${r1(k + 20)} 83 ${len - 5}C83 ${len - 2} 82 ${len} 79 ${len}H52Q49 ${len} 48 ${len - 3}C44 ${len - 24} 32 ${r1(k + 36)} 30 ${r1(k + 6)} 28 ${r1(k - 34)} 58 ${y0 + 34} 66 ${y0}Z`;
+    return P(e, h) + pattern(p, e) + P(`M66 ${y0}H134L135 ${y0 + 14}H65Z`, li) + L(`M100 ${y0 + 14}V${crotch - 6}M76 ${y0 + 16}L68 ${y0 + 40}M124 ${y0 + 16}L132 ${y0 + 40}M80 66C56 ${r1(k - 16)} 52 ${r1(k + 26)} 65 ${len - 6}M120 66C144 ${r1(k - 16)} 148 ${r1(k + 26)} 135 ${len - 6}`, s);
+  }
   const fold = p.len === 'Short' ? '' : `M80 62L${r1(200 - hem + (92 - 200 + hem) * 0.45)} ${len - 6}M120 62L${r1(hem - (hem - 108) * 0.45)} ${len - 6}`;
   return P(d, h) + pattern(p, d) + P(`M66 ${y0}H134L135 ${y0 + 14}H65Z`, li) + L(`M100 ${y0 + 14}V${crotch - 6}M76 ${y0 + 16}L68 ${y0 + 46}M124 ${y0 + 16}L132 ${y0 + 46}` + fold, s);
 }
@@ -111,7 +122,7 @@ function shoe(p) {
   if (p.type === 'Flats') return P('M20 122C20 108 22 98 28 92 44 104 70 116 104 114 122 104 142 108 164 118 180 126 184 138 180 146H20Z', h) + P('M28 92C44 104 70 116 104 114 88 126 54 124 24 108Z', s) + P('M18 142H183C184 150 180 154 172 154H26C19 154 16 150 18 142Z', sole);
   return P(up, h) + P('M20 124C18 108 20 92 25 80 32 86 40 87 46 86L50 146H20Z', s) + P('M17 140H183C184 150 180 156 172 156H26C19 156 16 150 17 140Z', sole) + L('M76 92L90 80M88 102L102 90M100 110L113 99', dist(h, '#FBFBF9') < 90 ? '#C3C9CF' : '#FBFBF9', 5);
 }
-export const garment = (p) => p.kind === 'shoe' ? shoe(p) : p.kind === 'bottom' ? bottom(p) : p.kind === 'dress' ? dress(p) : p.type === 'Jacket' || p.type === 'Coat' ? jacket(p) : top(p);
+export const garment = (p) => p.kind === 'shoe' ? shoe(p) : p.kind === 'bottom' ? bottom(p) : p.kind === 'dress' ? dress(p) : p.type === 'Denim jacket' ? trucker(p) : p.type === 'Jacket' || p.type === 'Coat' ? jacket(p) : top(p);
 export const icon = (p, w = 88, h = 90) => `<svg viewBox="${p.kind === 'shoe' ? '0 10 200 160' : '0 0 200 230'}" width="${w}" height="${h}" aria-hidden="true">${garment(p)}</svg>`;
 
 // ---------- bands: [background, letters, colour family]
@@ -128,7 +139,7 @@ export function grounds(pieces, taken = []) {
 export function band(p, h, ground, cls = '') {
   const [bg, fg] = ground, seed = hash(p.name) % 9; let art, box = [];
   if (p.kind === 'shoe') { const s = 1.02 * Math.min(h / 150, 1.35), x = 390 - 184 * s - 1, y = h - 158 * s - 2; art = `translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})`; const tall = p.type === 'Boots', m = h * 0.49; box = [[10, 7, x + (tall ? 8 : 26) * s - 10, m - 9], [10, m + 3, x + 14 * s - 10, h - m - 10]]; }
-  else if (p.kind === 'bottom') { const s = 1.36 * h / 250, x = -62 * s / 1.36 - (p.fit === 'Wide' ? -14 : 0), e = { Slim: 146, Straight: 154, Wide: 172 }[p.fit] ?? 154, long = p.len === 'Long' ? 1 : 0.8, m = h * 0.52, a = x + 138 * s + 10, b = x + (134 + (e - 134) * long) * s + 6 + (p.type === 'Skirt' ? 8 : 0); art = `translate(${r1(x)} ${r1(-4 * s / 1.36)}) scale(${r1(s * 100) / 100})`; box = [[a, 9, 382 - a, m - 12], [b, m + 4, 382 - b, h - m - 12]]; }
+  else if (p.kind === 'bottom') { const s = 1.36 * h / 250, x = -62 * s / 1.36 - (p.fit === 'Wide' || p.fit === 'Barrel' ? -14 : 0), e = { Slim: 146, Straight: 154, Wide: 172, Barrel: 168 }[p.fit] ?? 154, long = p.len === 'Long' ? 1 : 0.8, m = h * 0.52, a = x + (p.fit === 'Barrel' ? 164 : 138) * s + 10, b = x + (134 + (e - 134) * long) * s + 6 + (p.type === 'Skirt' ? 8 : 0); art = `translate(${r1(x)} ${r1(-4 * s / 1.36)}) scale(${r1(s * 100) / 100})`; box = [[a, 9, 382 - a, m - 12], [b, m + 4, 382 - b, h - m - 12]]; }
   else if (p.kind === 'dress' && h > 380) { const rows = split(p.name, 2), hh = Math.min(h * 0.15, 84), y = 14 + rows.length * hh, s = Math.min((h - y - 6) / 214, 2); art = `translate(${r1(195 - 100 * s)} ${r1(y - 14 * s + 8)}) scale(${r1(s * 100) / 100})`; box = rows.map((_, i) => [14, 12 + i * hh, 362, hh - 8]); }
   else { const s = Math.min(1.42 * h / 304, 1.6), x = 390 - 151 * s, m = h * 0.47, slv = p.sleeve === 'None' ? 40 : p.sleeve === 'Short' ? 14 : 10; art = `translate(${r1(x)} ${r1(14 * s / 1.42)}) scale(${r1(s * 100) / 100})`; const n = split(p.name).some((t) => t.length > 9) && split(p.name, 3).length > 2 ? 3 : 2, a = x + (p.sleeve === 'None' ? 52 : p.sleeve === 'Short' ? 24 : 29) * s - 14, b = x + slv * s - 16;
     box = n === 3 ? [0, 1, 2].map((i) => [12, 10 + i * (h - 16) / 3, i ? b : a, (h - 16) / 3 - 9]) : [[12, 10, a, m - 13], [12, m + 4, b, h - m - 13]]; }

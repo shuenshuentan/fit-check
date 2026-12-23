@@ -7,32 +7,32 @@ const HUE = { Cobalt: 228, Teal: 183, Emerald: 160, Yellow: 45, Orange: 23, Rust
 const SOFT = ['Sky', 'Sage', 'Lilac', 'Burgundy'];
 
 export const KINDS = { top: 'Top', dress: 'Dress', bottom: 'Bottoms', shoe: 'Shoes' };
-export const TYPES = { top: ['T-shirt', 'Top', 'Shirt', 'Knit', 'Jacket', 'Coat'], dress: ['Dress'], bottom: ['Trousers', 'Jeans', 'Skirt', 'Shorts'], shoe: ['Trainers', 'Flats', 'Boots', 'Heels', 'Sandals'] };
+export const TYPES = { top: ['T-shirt', 'Top', 'Shirt', 'Knit', 'Jacket', 'Denim jacket', 'Coat'], dress: ['Dress'], bottom: ['Trousers', 'Jeans', 'Skirt', 'Shorts'], shoe: ['Trainers', 'Flats', 'Boots', 'Heels', 'Sandals'] };
 export const PATTERNS = ['Plain', 'Stripes', 'Checks', 'Spots', 'Floral'];
 // Which questions make sense for a piece: [field, label, answers]
 export function asks(p) {
   if (p.kind === 'shoe') return [];
-  if (p.kind === 'bottom') return [...(p.type === 'Shorts' ? [] : [['len', 'Length', ['Short', 'Midi', 'Long']]]), ['fit', 'Shape', ['Slim', 'Straight', 'Wide']], ['waist', 'Waist', ['High', 'Mid', 'Low']]];
+  if (p.kind === 'bottom') return [...(p.type === 'Shorts' ? [] : [['len', 'Length', ['Short', 'Midi', 'Long']]]), ['fit', 'Shape', p.type === 'Trousers' || p.type === 'Jeans' ? ['Slim', 'Straight', 'Wide', 'Barrel'] : ['Slim', 'Straight', 'Wide']], ['waist', 'Waist', ['High', 'Mid', 'Low']]];
   const neck = ['neck', 'Neck', ['V', 'Scoop', 'Crew', 'High']], sleeve = ['sleeve', 'Sleeve', ['None', 'Short', 'Long']], fit = ['fit', 'Fit', ['Close', 'Skims', 'Loose']];
   if (p.kind === 'dress') return [neck, sleeve, ['len', 'Length', ['Short', 'Midi', 'Long']], fit];
   const len = ['len', 'Length', ['Waist', 'Hip', 'Long']];
-  return p.type === 'Jacket' || p.type === 'Coat' ? [len, fit] : p.type === 'Shirt' ? [sleeve, len, fit] : [neck, sleeve, len, fit];
+  return outer(p) ? [len, fit] : p.type === 'Shirt' ? [sleeve, len, fit] : [neck, sleeve, len, fit];
 }
 export function defaults(kind, type) {
   const d = { top: { neck: 'Crew', sleeve: 'Long', len: 'Hip', fit: 'Skims' }, dress: { neck: 'V', sleeve: 'Short', len: 'Midi', fit: 'Skims' }, bottom: { fit: 'Straight', waist: 'High', len: 'Long' }, shoe: {} }[kind];
-  return { ...d, ...({ 'T-shirt': { sleeve: 'Short' }, Shirt: { neck: 'Collar' }, Shorts: { len: 'Short' }, Skirt: { len: 'Midi' }, Coat: { len: 'Long' } }[type] || {}) };
+  return { ...d, ...({ 'T-shirt': { sleeve: 'Short' }, Shirt: { neck: 'Collar' }, Shorts: { len: 'Short' }, Skirt: { len: 'Midi' }, Coat: { len: 'Long' }, 'Denim jacket': { len: 'Waist' } }[type] || {}) };
 }
 
-const isTop = (p) => (p.kind === 'top' || p.kind === 'dress'), outer = (p) => p.type === 'Jacket' || p.type === 'Coat';
+const isTop = (p) => (p.kind === 'top' || p.kind === 'dress'), outer = (p) => ['Jacket', 'Denim jacket', 'Coat'].includes(p.type);
 export const RULES = {
   vneck: { t: 'V, scoop and wrap necks', is: (p) => isTop(p) && !outer(p) && ['V', 'Scoop'].includes(p.neck), good: 'The open neck works well on you.', bad: 'The open neck is one you’re unsure about.' },
   highwaist: { t: 'High waists', is: (p) => p.kind === 'bottom' && p.waist === 'High', good: 'The high waist makes your legs look longer.', bad: 'Check you like where the waist sits.' },
-  wideleg: { t: 'Wide or straight legs', is: (p) => p.kind === 'bottom' && p.fit !== 'Slim', good: 'The wider shape balances your shoulders.', bad: 'Try a slimmer shape if this feels like a lot.' },
+  wideleg: { t: 'Wide, barrel or straight legs', is: (p) => p.kind === 'bottom' && p.fit !== 'Slim', good: 'The wider shape balances your shoulders.', bad: 'Try a slimmer shape if this feels like a lot.' },
   waistjacket: { t: 'Jackets that end at the waist', is: (p) => outer(p) && p.len === 'Waist', good: 'The short jacket keeps your shape.', bad: 'A longer jacket may feel better.' },
   skim: { t: 'Tops that skim, not cling', is: (p) => isTop(p) && !outer(p) && p.fit === 'Skims', good: 'It skims, so it falls nicely.', bad: 'Try it a size closer or looser.' },
   highneck: { t: 'High or chunky necks', is: (p) => isTop(p) && p.neck === 'High', good: 'The high neck works well on you.', bad: 'High necks can feel heavy on top. Try an open jacket over it.' },
   pads: { t: 'Shoulder pads and puff sleeves', is: () => false },
-  boxy: { t: 'Boxy tops left untucked', is: (p) => p.kind === 'top' && !outer(p) && p.fit === 'Loose', good: 'The loose shape works well on you.', bad: 'Tuck in the front so it doesn’t hang straight down.' },
+  boxy: { t: 'Boxy tops left untucked', is: (p) => p.kind === 'top' && !outer(p) && p.fit === 'Loose' && p.len !== 'Waist', good: 'The loose shape works well on you.', bad: 'Tuck in the front so it doesn’t hang straight down.' },
   longcoat: { t: 'Long, heavy coats', is: (p) => outer(p) && p.len === 'Long', good: 'The long line works well on you.', bad: 'Wear the long coat open so it doesn’t swamp you.' },
   widetop: { t: 'Scoop and wide necks', is: (p) => isTop(p) && !outer(p) && p.neck === 'Scoop', good: 'The wide neck brings the eye up.', bad: 'Check the neckline feels right.' },
   slim: { t: 'Slim or skinny legs', is: (p) => p.kind === 'bottom' && p.fit === 'Slim' && p.type !== 'Skirt', good: 'The slim shape works well on you.', bad: 'Slim legs can look top heavy. A longer top helps.' },
