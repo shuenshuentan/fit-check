@@ -4,7 +4,7 @@ import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, RULES, SHAPES, lists, shapeName, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
 
-const VERSION = 12; // the same number as in sw.js
+const VERSION = 13; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -147,7 +147,7 @@ async function readPhoto(file) {
 function ideasPage() {
   const all = ideas(st.me, st.pieces, st.ideas.no, st.ideas.list), i = all[ui.idea % Math.max(all.length, 1)], saved = st.ideas.list.map((id) => IDEAS.find((x) => x.id === id)).filter(Boolean);
   const mine = saved.length ? `<button class="pill dim" data-a="mylist">My list (${saved.length})</button>` : '';
-  if (!i) return `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div><div class="scroll"><div class="b green fill"><h1>That’s everything for now</h1><p class="soft">${st.me.shape ? 'You’ve seen every idea that suits you.' : 'Tell me your shape on the Me page for ideas that suit you.'}</p>${st.ideas.no.length ? '<button class="big" style="flex:none" data-a="again">Show the ones I skipped</button>' : ''}</div></div>`;
+  if (!i) return `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div><div class="scroll"><div class="b green fill"><h1>That’s everything for now</h1><p class="soft">${st.me.shape ? 'You’ve seen every idea that suits you, or you already have something like it.' : 'Tell me your shape on the Me page for ideas that suit you.'}</p>${st.ideas.no.length ? '<button class="big" style="flex:none" data-a="again">Show the ones I skipped</button>' : ''}</div></div>`;
   const g = grounds([i])[0], go = goesWith(i, st.pieces), gg = grounds(go, ['green']);
   return `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div><div class="scroll"><div style="background:${g[0]};flex:none">${band(i, 270, g)}</div>
   <div class="b orange"><h2>${st.me.shape ? 'Why it could suit you' : 'Why it’s useful'}</h2><p class="soft">${i.why}</p><p>Fit check: ${i.tip[0].toLowerCase() + i.tip.slice(1)}</p></div>

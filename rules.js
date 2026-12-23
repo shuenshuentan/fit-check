@@ -153,10 +153,23 @@ export const IDEAS = [
   I('i-widetop', 'Wide neck knit', 'top', 'Knit', 'widetop', 'A wide neck brings the eye up to your shoulders and face.', 'It stays put when you lift your arms.', { neck: 'Scoop' }),
   I('i-fitted', 'Fitted top', 'top', 'Top', 'fitted', 'A close fit shows the shape you already have.', 'It’s smooth all the way round.', { neck: 'Scoop', fit: 'Close' }),
 ];
+// What already does the job of an idea, going by shape and not by name: barrel jeans count as wide trousers.
+const legs = (p) => ['Trousers', 'Jeans'].includes(p.type) && p.len === 'Long', under = (p) => p.kind === 'top' && !outer(p), open = (p) => ['V', 'Scoop'].includes(p.neck);
+const DOES = {
+  'i-vknit': (p) => under(p) && p.neck === 'V' && p.sleeve === 'Long',
+  'i-widetrs': (p) => legs(p) && ['Wide', 'Barrel'].includes(p.fit),
+  'i-shortjkt': (p) => outer(p) && p.len === 'Waist',
+  'i-scoop': (p) => under(p) && open(p) && p.sleeve !== 'Long',
+  'i-wrap': (p) => p.kind === 'dress' && p.neck === 'V',
+  'i-highjean': (p) => legs(p) && p.waist === 'High' && p.fit !== 'Slim',
+  'i-skirt': (p) => p.type === 'Skirt',
+  'i-skimtop': (p) => ['Top', 'Shirt'].includes(p.type) && p.fit === 'Skims',
+  'i-widetop': (p) => under(p) && p.neck === 'Scoop' && p.sleeve === 'Long',
+  'i-fitted': (p) => under(p) && p.fit === 'Close',
+};
 export function ideas(me, pieces, no, list) {
   const yes = lists(me).yes, near = palette(me), mine = pieces.filter((p) => !p.sample || pieces.every((q) => q.sample));
-  const same = (a, b) => a.kind === b.kind && a.type === b.type && ['neck', 'len', 'fit', 'waist'].every((k) => a[k] === b[k]);
-  return IDEAS.filter((i) => (!me.shape || yes.includes(i.rule)) && !no.includes(i.id) && !list.includes(i.id) && !mine.some((p) => same(i, p)))
+  return IDEAS.filter((i) => (!me.shape || yes.includes(i.rule)) && !no.includes(i.id) && !list.includes(i.id) && !mine.some(DOES[i.id]))
     .map((i, n) => ({ ...i, hex: i.hex || (near.length ? near[(n + 0) % Math.min(near.length, 4)][1] : ['#9C2A52', '#17757A', '#2747C7'][n % 3]) }));
 }
 // Up to three pieces already in the closet that would go with an idea.

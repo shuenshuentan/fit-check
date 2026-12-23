@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import * as R from '../rules.js';
 import { band, split, grounds } from '../art.js';
+import { BATCHES } from '../clothes.js';
 import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 assert.equal(read('app.js').match(/const VERSION = (\d+)/)[1], read('sw.js').match(/fit-v(\d+)/)[1], 'the version in app.js and sw.js should match');
@@ -20,6 +21,12 @@ const o = R.pick(R.SAMPLES, me, [], '2027-01-05'); assert.equal(o.length, 3); as
 const no = R.outfitKey(o); assert.notEqual(R.outfitKey(R.pick(R.SAMPLES, me, [], '2027-01-05', [no])), no);
 assert.equal(R.pick([], me, [], 'x'), null); assert.equal(R.pick([{ ...v, kind: 'dress', type: 'Dress' }, s['Red trainers']], me, [], 'x').length, 2);
 assert.ok(R.ideas(me, R.SAMPLES, [], []).length > 3); assert.ok(!R.ideas(me, [], ['i-vknit'], []).some((i) => i.id === 'i-vknit'));
+// An idea goes away once something in the closet does the same job, whatever it is called.
+const left = (t) => R.ideas(me, R.readClothes(JSON.stringify(t)), [], []).map((i) => i.id), all = left([]);
+assert.ok(R.IDEAS.every((i) => !R.ideas({ ...me, shape: '' }, [i], [], []).some((x) => x.id === i.id)), 'every idea is covered by itself');
+assert.deepEqual(all.filter((i) => !left([{ type: 'Jeans', fit: 'Barrel' }]).includes(i)), ['i-widetrs', 'i-highjean']);
+assert.deepEqual(all.filter((i) => !left([{ type: 'Denim jacket' }]).includes(i)), ['i-shortjkt']); assert.deepEqual(left([{ type: 'T-shirt' }]), all);
+assert.deepEqual(left(BATCHES[0].clothes), ['i-vknit', 'i-scoop', 'i-wrap', 'i-skirt', 'i-skimtop']);
 const got = R.readClothes('Here: [{"type":"Knit","colour":"Olive","neck":"v","name":"<b>Olive</b> knit","feel":2},{"type":"boots","colour":"nope"},{"type":"spaceship"},null]');
 assert.equal(got.length, 2); assert.equal(got[0].neck, 'V'); assert.ok(!/[<>]/.test(got[0].name)); assert.equal(got[1].kind, 'shoe'); assert.deepEqual(R.readClothes('hello'), []);
 assert.deepEqual(split('Navy jacket'), ['NAVY', 'JACKET']); assert.equal(split('Très joli été')[0], 'TRES'); assert.deepEqual(split('裙子'), ['?']);
