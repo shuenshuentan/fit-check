@@ -1,5 +1,6 @@
-// Fit Check. Everything is saved on this phone, under KEY. Old data must keep opening after every update.
+// Fit Check. Everything is saved on this phone, under KEY, or by cloud.js when opened on claude.ai. Old data must keep opening after every update.
 import { band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
+import { connect } from './cloud.js';
 import { COLOURS, nearest, KINDS, TYPES, PATTERNS, asks, defaults, RULES, SHAPES, lists, shapeName, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
 
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
@@ -7,7 +8,8 @@ const fresh = () => ({ v: 1, started: false, pieces: [], sets: [], wears: [], as
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
 let st; try { st = tidy(JSON.parse(localStorage.getItem(KEY)) || {}); } catch { st = fresh(); }
 let ui = { page: 'today', tab: 'shape', view: 'clothes', sheet: null, slide: {}, idea: 0, form: null }, saveBroken = false;
-function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); saveBroken = false; } catch { if (!saveBroken) say('Your phone is out of space, so that wasn’t saved.'); saveBroken = true; } }
+let ready = !window.claude?.use, cloud = null, slow = false; // on claude.ai the closet has to arrive before anything is drawn or saved
+function save() { if (cloud) { cloud.save(st); return; } try { localStorage.setItem(KEY, JSON.stringify(st)); saveBroken = false; } catch { if (!saveBroken) say('Your phone is out of space, so that wasn’t saved.'); saveBroken = true; } }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -156,15 +158,17 @@ function mePage() {
   const body = ui.tab === 'colours' ? colours() : ui.tab === 'more' ? more() : !st.me.shape ? shapePick() : `<div class="b yellow"><h1>${shapeName(st.me)}</h1><p class="soft">A starting point, not a rulebook. Tap anything to move it.</p><button class="txt" style="text-align:left" data-a="sheet" data-v="shape">Change my shape</button></div><div class="b pink"><h2>Try these first</h2>${rows(l.yes, '−')}</div><div class="b blue fill"><h2>Check in the mirror</h2>${rows(l.no, '+')}</div>`;
   return `<div class="bar">${word('Me', 84, 56, '#fff', 2)}<div class="r">${tab('shape', 'Shape')}${tab('colours', 'Colours')}${tab('more', 'More')}</div></div><div class="scroll">${body}</div>`;
 }
-const more = () => `<div class="b yellow"><h2>Keep a copy</h2><p class="soft">Your clothes are saved only on this phone. Save a copy now and then, in case you lose it.</p><button class="big" style="flex:none" data-a="export">Save a copy</button><label class="pill" style="height:54px;border-radius:27px">Bring one back<input type="file" accept="application/json,.json" id="import"></label></div></div>
+const more = () => `<div class="b yellow"><h2>Keep a copy</h2><p class="soft">${cloud ? 'Your clothes are saved in your own Claude account, and only you can see them. You can keep a copy too.' : 'Your clothes are saved only on this phone. Save a copy now and then, in case you lose it.'}</p><button class="big" style="flex:none" data-a="export">Save a copy</button><label class="pill" style="height:54px;border-radius:27px">Bring one back<input type="file" accept="application/json,.json" id="import"></label></div></div>
   <div class="b blue"><h2>Paste a list of clothes</h2><p class="soft">If Claude has written your clothes out for you, paste them here.</p><textarea id="paste" aria-label="List of clothes"></textarea><button class="big" style="flex:none" data-a="paste">Add them</button></div>
-  <div class="b green fill"><h2>On your iPhone</h2><p class="soft">Open this page in Safari, tap Share, then Add to Home Screen. It works without internet after that.</p></div>`;
+  ${window.claude?.use ? '<div class="b green fill"><h2>Lots to add?</h2><p class="soft">Send Claude photos or a list in your Fit Check chat. They’ll show up in your closet.</p></div>' : '<div class="b green fill"><h2>On your iPhone</h2><p class="soft">Open this page in Safari, tap Share, then Add to Home Screen. It works without internet after that.</p></div>'}`;
 
 // ---------- first time, and yesterday
-const welcome = () => `<div class="page"><div class="bands hi">${plain(['FIT'], 250, '#A9C3F5', '#132C91', 390, 'meet')}${plain(['CHECK'], 230, '#F0693E', '#430813', 390, 'meet')}</div>
+const hello = () => `<div class="bands hi">${plain(['FIT'], 250, '#A9C3F5', '#132C91', 390, 'meet')}${plain(['CHECK'], 230, '#F0693E', '#430813', 390, 'meet')}</div>`;
+const waiting = () => `<div class="page">${hello()}<div class="b green" style="padding-bottom:calc(var(--low) + 18px)"><p class="soft">${slow ? 'Still trying to reach your clothes. Check your internet.' : 'Getting your clothes…'}</p></div></div>`;
+const welcome = () => `<div class="page">${hello()}
   <div class="b green"><h1>See what goes with what.</h1><p class="soft">Add your clothes, then swipe each band to try outfits.</p></div><div class="b ink" style="padding-bottom:calc(var(--low) + 18px)"><button class="big" style="flex:none" data-a="start">Start with my clothes</button><button class="big dim" style="flex:none" data-a="samples">Try it with sample clothes</button></div></div>`;
 function feltSheet() {
-  const w = st.wears.find((x) => x.id === ui.felt), ps = w.ids.map(byId).filter(Boolean);
+  const w = st.wears.find((x) => x.id === ui.felt); if (!w) return ''; const ps = w.ids.map(byId).filter(Boolean);
   return `${figure(ps)}<div class="scroll"><div class="b ink fill"><h1>How did you feel in this?</h1><p class="soft">You wore ${esc(ps.map((p) => p.name.toLowerCase()).join(', '))}.</p>${[[2, 'I felt great'], [1, 'It was fine'], [0, 'Not really me']].map(([v, t]) => `<button class="big dim" style="flex:none;text-align:left" data-a="felt" data-v="${v}">${t}</button>`).join('')}</div></div><div class="go"><button class="big dim" data-a="close">Skip</button></div>`;
 }
 function askYesterday() {
@@ -177,7 +181,7 @@ const PAGES = { today: todayPage, closet: closetPage, ideas: ideasPage, me: mePa
 function sheetHtml() { const s = ui.sheet; return s === 'why' ? whySheet() : s === 'form' ? formSheet() : s === 'list' ? listSheet() : s === 'felt' ? feltSheet() : s === 'shape' ? `<div class="scroll">${shapePick()}</div><div class="go"><button class="big" data-a="close">Done</button></div>` : byId(s) ? pieceSheet(s) : ''; }
 let shown = '', sheetShown = null;
 function draw() {
-  const m = $('#app'); if (!st.started) { m.innerHTML = welcome(); shown = ''; return; }
+  const m = $('#app'); if (!ready) { m.innerHTML = waiting(); return; } if (!st.started) { m.innerHTML = welcome(); shown = ''; return; }
   const was = m.querySelector('.page .scroll')?.scrollTop || 0, in1 = m.querySelector('.sheet .scroll')?.scrollTop || 0, at = ui.page + ui.tab + ui.view, html = ui.sheet ? sheetHtml() : ''; if (!html) ui.sheet = null;
   const nav = `<nav>${[['today', 'Today'], ['closet', 'Closet'], ['ideas', 'Ideas'], ['me', 'Me']].map(([k, t]) => `<button data-a="go" data-v="${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`;
   if (!$('nav')) m.innerHTML = nav;
@@ -234,6 +238,7 @@ const DO = {
   move(v) { const yes = lists(st.me).yes.includes(v); st.me.moved[v] = yes ? 'no' : 'yes'; save(); draw(); },
   async export() {
     const f = new File([JSON.stringify(st)], `fit-check-${today()}.json`, { type: 'application/json' });
+    if (window.claude?.use) { try { const d = await window.claude.use('downloads'); if (!d) throw 0; await d.save({ filename: f.name, data: f }); } catch { say('The copy wasn’t saved.'); } return; }
     if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   },
@@ -267,7 +272,20 @@ function cleanPieces(a) { return a.filter((p) => p && typeof p === 'object' && K
 
 let wide = innerWidth, tall = innerHeight;
 addEventListener('resize', () => { if (document.activeElement?.matches('input,textarea') || (innerWidth === wide && innerHeight === tall)) return; wide = innerWidth; tall = innerHeight; draw(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && st.started && !ui.sheet && st.on.day !== today()) { newDay(); askYesterday(); draw(); } });
-if (st.started) { newDay(); askYesterday(); }
-draw();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ready && st.started && !ui.sheet && st.on.day !== today()) { newDay(); askYesterday(); draw(); } });
+const begin = () => { if (st.started) { newDay(); if (!ui.sheet) askYesterday(); } draw(); };
+const typing = () => ui.sheet === 'form' || document.activeElement?.matches('input,textarea');
+async function beginCloud() {
+  const hot = window.claude.hot; hot?.snapshot?.(() => ({ ui })); hot?.ready?.((d) => { if (d?.ui) ui = { ...ui, ...d.ui, slide: {} }; if (ready) draw(); });
+  draw(); const t = setTimeout(() => { slow = true; if (!ready) draw(); }, 10000);
+  const said = { full: 'Your closet’s storage is full, so that wasn’t saved.', stopped: 'I can’t save right now. Close this page and open it again.', waiting: 'That isn’t saved yet. I’ll keep trying.' };
+  try {
+    cloud = await connect({
+      use(d, empty) { st = empty && !d.pieces.length ? fresh() : tidy({ ...d, started: d.started || d.pieces.length > 0, pieces: cleanPieces(d.pieces) }); if (ready && !typing()) draw(); return st; },
+      trouble: (k) => say(said[k]),
+    });
+  } catch { cloud = null; }
+  clearTimeout(t); ready = true; begin(); if (!cloud) say('I can’t reach your saved clothes, so changes may not be kept.');
+}
+if (ready) begin(); else beginCloud();
+if (!window.claude?.use && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
