@@ -1,10 +1,10 @@
 // Fit Check. Everything is saved on this phone, under KEY, or by cloud.js when opened on claude.ai. Old data must keep opening after every update.
-import { checks, ring, band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
+import { checks, ring, blob, band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes, outer, uniqlo, suitsMe } from './rules.js';
 
-const VERSION = 17; // the same number as in sw.js
+const VERSION = 18; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -26,9 +26,10 @@ const snap = () => { const was = JSON.stringify(st); return () => { st = tidy(JS
 const inUse = () => Object.keys(USES).filter((u) => st.pieces.some((p) => usesOf(p).includes(u)));
 const mode = () => { const u = inUse(); return u.length > 1 && u.includes(st.mode) ? st.mode : ''; };
 const now = () => { const m = mode(); return m ? st.pieces.filter((p) => usesOf(p).includes(m)) : st.pieces; };
+const PAINT = { '': '#FFB7CE', day: '#FFD25E', active: '#7FD1C0', work: '#C3B0F7' };
 function modes() {
   const u = inUse(), m = mode(); if (u.length < 2) return '';
-  return `<div class="modes" role="group" aria-label="Show clothes for">${[['', 'All'], ...u.map((k) => [k, USES[k]])].map(([k, t]) => `<button class="pill ${m === k ? '' : 'dim'}" data-a="mode" data-v="${k}" aria-pressed="${m === k}">${t}</button>`).join('')}</div>`;
+  return `<div class="modes" role="group" aria-label="Show clothes for">${[['', 'All'], ...u.map((k) => [k, USES[k]])].map(([k, t]) => `<button data-a="mode" data-v="${k}" aria-pressed="${m === k}">${m === k ? blob(PAINT[k]) : ''}<span>${t}</span></button>`).join('')}</div>`;
 }
 const uses = (p, a) => `<div class="opts" role="group" aria-label="Wear it for">${Object.entries(USES).map(([k, t]) => `<button data-a="${a}" data-v="${k}" aria-pressed="${usesOf(p).includes(k)}">${t}</button>`).join('')}</div>`;
 function toggleUse(p, k) { const u = usesOf(p), next = u.includes(k) ? u.filter((x) => x !== k) : Object.keys(USES).filter((x) => x === k || u.includes(x)); if (!next.length) { say('Pick another one first.'); return; } p.use = next; }

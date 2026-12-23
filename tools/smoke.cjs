@@ -31,7 +31,7 @@ const srv = http.createServer((q, r) => { if (q.url === '/clothes.js' && !srv.fu
     await g.click('.modes >> text=Active'); await shot(g, '40-active-closet'); ok(await g.locator('.grid [data-a=open]').count() === 3, 'the closet shows just those'); await tidy(g, 'Active closet');
     await g.click('nav >> text=Today'); await shot(g, '41-active'); await tidy(g, 'Active today'); const s = (await S(g)).on; ok([s.top, s.bottom, s.shoe].join() === 's3,s7,s9', 'and Today only uses them'); await g.click('.modes >> text=Everyday'); ok(!(await g.locator('[aria-label^="Red trainers"]').count()), 'Everyday leaves out the active shoes');
     await g.click('nav >> text=Closet'); await g.click('.bar >> text=Add'); await g.click('.sheet >> text=Work'); await g.click('.sheet .yellow >> text=Everyday'); await shot(g, '42-add-work'); await g.click('[data-a=savepiece]'); ok(await g.isVisible('.modes >> text=Work') && !(await S(g)).mode, 'Work turns up once something is for work');
-    await g.setViewportSize({ width: 320, height: 568 }); await g.click('nav >> text=Today'); await shot(g, '43-small'); await tidy(g, 'All four at 320');
+    await g.setViewportSize({ width: 402, height: 812 }); await g.click('nav >> text=Today'); await shot(g, '44-four'); await tidy(g, 'All four at 402'); await g.setViewportSize({ width: 320, height: 568 }); await shot(g, '43-small'); await tidy(g, 'All four at 320');
   };
   const mine = async () => {
     const g = await phone(375, 667); await g.click('text=my clothes'); await shot(g, '20-add'); await tidy(g, 'Add');

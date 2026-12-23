@@ -58,6 +58,9 @@ export function word(text, w, h, fill, seed = 1, label = text, fat = 1.6) {
 // A loop drawn around something with a paint pen. It stretches to fit.
 export const ring = (c) => `<svg class="ring" viewBox="0 0 120 60" preserveAspectRatio="none" fill="none" stroke="${c}" stroke-linecap="round" aria-hidden="true"><path stroke-width="4" d="M84 6C52 0 12 8 6 28 2 46 34 56 66 55 98 54 117 42 114 26 111 10 78 3 40 9"/><path stroke-width="2" d="M90 8C60 1 16 8 8 29 5 44 36 53 66 52"/></svg>`;
 
+// A smooth, wobbly blob of paint to sit behind a word. It stretches to fit too.
+export const blob = (c) => `<svg class="blob" viewBox="0 0 120 50" preserveAspectRatio="none" aria-hidden="true"><path fill="${c}" d="M16 7C38 1 58 6 80 3 101 1 117 9 117 23 118 39 105 47 84 45 62 43 45 50 24 46 7 43 1 34 3 22 4 13 8 9 16 7Z"/></svg>`;
+
 // The wobbly yellow and orange checks from the app's icon, as a background.
 export function checks(cols, rows, size = 26) {
   const at = (x, y) => { const n = hash(`check${x},${y}`); return [r1(x * size + (n % 9) - 4), r1(y * size + ((n >> 4) % 9) - 4)].join(' '); }; let d = '';
