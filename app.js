@@ -4,6 +4,7 @@ import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, RULES, SHAPES, lists, shapeName, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
 
+const VERSION = 8; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -15,7 +16,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const byId = (id) => st.pieces.find((p) => p.id === id);
-if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('home'); // opened from the Home Screen
 let sayTimer, undo;
 function say(text, back) { undo = back; $('#say').innerHTML = `<div style="${back ? '' : 'padding-right:22px'}"><span>${esc(text)}</span>${back ? '<button data-a="undo">Undo</button>' : ''}</div>`; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('#say').innerHTML = ''; }, back ? 6000 : 3500); }
 const snap = () => { const was = JSON.stringify(st); return () => { st = tidy(JSON.parse(was)); save(); draw(); }; };
@@ -174,7 +174,7 @@ function mePage() {
 }
 const more = () => `<div class="b yellow"><h2>Keep a copy</h2><p class="soft">${cloud ? 'Your clothes are saved in your own Claude account, and only you can see them. You can keep a copy too.' : 'Your clothes are saved only on this phone. Save a copy now and then, in case you lose it.'}</p><button class="big" style="flex:none" data-a="export">Save a copy</button><label class="pill" style="height:54px;border-radius:27px">Bring one back<input type="file" accept="application/json,.json" id="import"></label></div>
   <div class="b blue"><h2>Paste a list of clothes</h2><p class="soft">If Claude has written your clothes out for you, paste them here.</p><textarea id="paste" aria-label="List of clothes"></textarea><button class="big" style="flex:none" data-a="paste">Add them</button></div>
-  ${window.claude?.use ? '<div class="b green fill"><h2>Lots to add?</h2><p class="soft">Send Claude photos or a list in your Fit Check chat. They’ll show up in your closet.</p></div>' : '<div class="b green fill"><h2>On your iPhone</h2><p class="soft">Open this page in Safari, tap Share, then Add to Home Screen. It works without internet after that.</p></div>'}`;
+  ${window.claude?.use ? '<div class="b green fill"><h2>Lots to add?</h2><p class="soft">Send Claude photos or a list in your Fit Check chat. They’ll show up in your closet.</p></div>' : '<div class="b green fill"><h2>On your iPhone</h2><p class="soft">Open this page in Safari, tap Share, then Add to Home Screen. It works without internet after that.</p><p class="soft">Version ' + VERSION + '</p></div>'}`;
 
 // ---------- first time, and yesterday
 const hello = () => `<div class="bands hi">${plain(['FIT'], 250, '#A9C3F5', '#132C91', 390, 'meet')}${plain(['CHECK'], 230, '#F0693E', '#430813', 390, 'meet')}</div>`;
@@ -204,9 +204,9 @@ function draw() {
   if (sheetShown === ui.sheet) { const s = m.querySelector('.sheet .scroll'); if (s) s.scrollTop = in1; }
   shown = at; sheetShown = ui.sheet; ui.slide = {};
 }
-function change(k, d) {
+function change(k, d, keys) { // keys: moved without touching, so the focus has to stay on the band
   const r = row(k), cur = wearing()[k]; if (r.length < 2) { say(`Add more ${k === 'top' ? 'tops' : k === 'bottom' ? 'bottoms' : 'shoes'} to swipe through.`); return; }
-  st.on[k] = r[(r.indexOf(cur) + d + r.length) % r.length].id; st.on.day = today(); ui.slide = { [k]: d > 0 ? 'l' : 'r' }; save(); draw(); document.querySelector(`[data-slot=${k}]`)?.focus({ preventScroll: true });
+  st.on[k] = r[(r.indexOf(cur) + d + r.length) % r.length].id; st.on.day = today(); ui.slide = { [k]: d > 0 ? 'l' : 'r' }; save(); draw(); if (keys) document.querySelector(`[data-slot=${k}]`)?.focus({ preventScroll: true });
 }
 
 // ---------- taps
@@ -274,12 +274,12 @@ const lift = () => { if (!from) return; const { d = 0, s } = from; from = null; 
 document.addEventListener('pointerup', lift);
 document.addEventListener('pointercancel', () => { if (from) { from.s.firstElementChild.style.transform = ''; from = null; } });
 document.addEventListener('click', (e) => {
-  const s = e.target.closest('[data-slot]'); if (s) { if (!moved || !e.detail) change(s.dataset.slot, 1); moved = false; return; }
+  const s = e.target.closest('[data-slot]'); if (s) { if (!moved || !e.detail) change(s.dataset.slot, 1, !e.detail); moved = false; return; }
   if (moved) { moved = false; return; }
   const b = e.target.closest('[data-a]'); if (b && !b.disabled) DO[b.dataset.a]?.(b.dataset.v, b.dataset.k);
 });
 document.addEventListener('keydown', (e) => {
-  const s = e.target.closest?.('[data-slot]'); if (s && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) change(s.dataset.slot, e.key === 'ArrowRight' ? 1 : -1);
+  const s = e.target.closest?.('[data-slot]'); if (s && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) change(s.dataset.slot, e.key === 'ArrowRight' ? 1 : -1, true);
   if (e.key === 'Escape' && ui.sheet) DO.close();
 });
 document.addEventListener('input', (e) => { if (e.target.id !== 'nm') return; ui.form.p.name = e.target.value; ui.form.named = !!e.target.value.trim(); const h = $('.hero .band'); if (h) h.outerHTML = heroArt(); });
@@ -322,4 +322,10 @@ async function beginCloud() {
   clearTimeout(t); ready = true; begin(); if (!cloud) say('I can’t reach your saved clothes, so changes may not be kept.');
 }
 if (ready) { fill(); begin(); } else beginCloud();
-if (!window.claude?.use && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!window.claude?.use && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  // An open app looks for a new version each time it's looked at, and starts again with it when nothing is being typed.
+  const sw = navigator.serviceWorker; let had = !!sw.controller, fresher = false;
+  const restart = () => { if (fresher && !ui.sheet && !typing()) location.reload(); };
+  sw.addEventListener('controllerchange', () => { fresher = had; had = true; restart(); });
+  sw.register('sw.js').then((r) => document.addEventListener('visibilitychange', () => { if (!document.hidden) { restart(); r.update().catch(() => {}); } })).catch(() => {});
+}

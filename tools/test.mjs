@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import * as R from '../rules.js';
 import { band, split, grounds } from '../art.js';
+import { readFileSync } from 'node:fs';
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+assert.equal(read('app.js').match(/const VERSION = (\d+)/)[1], read('sw.js').match(/fit-v(\d+)/)[1], 'the version in app.js and sw.js should match');
 const s = Object.fromEntries(R.SAMPLES.map((p) => [p.name, p])), me = { shape: 'inverted', bust: true, petite: true, skin: 1, metal: 1, white: 1, moved: {} };
 const m = (...n) => R.mood(n.map((x) => s[x])).k;
 assert.equal(m('Navy jacket', 'Cream trousers', 'White trainers'), 'calm');
