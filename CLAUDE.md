@@ -1,0 +1,9 @@
+# Notes for working on Fit Check
+
+- Never commit names, body details, photos or other personal things. The app asks for them and keeps them on the phone.
+- The look: full-width colour bands, painted letters that squeeze around the clothes, Archivo for small text at 19px, no Spanish, no paper dolls, no rounded fonts.
+- It must not look like Hotel Mamá.
+- Advice is a starting point. How someone feels in a piece always counts for more than a rule. Never write anything unkind about a body.
+- Saved data must survive every update: keep the `fit-check-v1` key and the shapes in `fresh()`.
+- Clothes can be added in bulk with Me → More → Paste. `readClothes` in `rules.js` says what it understands.
+- Bump `VERSION` in `sw.js`, and run both tests before shipping.

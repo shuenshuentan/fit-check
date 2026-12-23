@@ -1,0 +1,156 @@
+// The advice. No drawing and no saving in here, so it can be tested on its own.
+import { dist, hash } from './art.js';
+
+export const COLOURS = [['White', '#FBFBF9'], ['Cream', '#F3E4C3'], ['Beige', '#D8C09A'], ['Camel', '#B98A4E'], ['Brown', '#6B432B'], ['Grey', '#9A9DA3'], ['Charcoal', '#4A4D55'], ['Black', '#2B2B2E'], ['Navy', '#26365C'], ['Denim', '#4B73AE'], ['Sky', '#9CC0E8'], ['Cobalt', '#2747C7'], ['Teal', '#17757A'], ['Emerald', '#0B7A55'], ['Olive', '#6B7A3E'], ['Sage', '#9CAB7A'], ['Yellow', '#F2C230'], ['Orange', '#E5702A'], ['Rust', '#A8442A'], ['Red', '#CC2430'], ['Burgundy', '#7A1B34'], ['Berry', '#9C2A52'], ['Hot pink', '#D9337F'], ['Pink', '#EC82AC'], ['Lilac', '#B9A8DC'], ['Purple', '#6A3FB5']];
+export const nearest = (h) => COLOURS.map((c) => [dist(c[1], h), c]).sort((a, b) => a[0] - b[0])[0][1];
+const HUE = { Cobalt: 228, Teal: 183, Emerald: 160, Yellow: 45, Orange: 23, Rust: 13, Red: 356, Burgundy: 345, Berry: 339, 'Hot pink': 332, Pink: 336, Lilac: 260, Purple: 262, Sky: 212, Sage: 85 };
+const SOFT = ['Sky', 'Sage', 'Lilac', 'Burgundy'];
+
+export const KINDS = { top: 'Top', dress: 'Dress', bottom: 'Bottoms', shoe: 'Shoes' };
+export const TYPES = { top: ['T-shirt', 'Top', 'Shirt', 'Knit', 'Jacket', 'Coat'], dress: ['Dress'], bottom: ['Trousers', 'Jeans', 'Skirt', 'Shorts'], shoe: ['Trainers', 'Flats', 'Boots', 'Heels', 'Sandals'] };
+export const PATTERNS = ['Plain', 'Stripes', 'Checks', 'Spots', 'Floral'];
+// Which questions make sense for a piece: [field, label, answers]
+export function asks(p) {
+  if (p.kind === 'shoe') return [];
+  if (p.kind === 'bottom') return [...(p.type === 'Shorts' ? [] : [['len', 'Length', ['Short', 'Midi', 'Long']]]), ['fit', 'Shape', ['Slim', 'Straight', 'Wide']], ['waist', 'Waist', ['High', 'Mid', 'Low']]];
+  const neck = ['neck', 'Neck', ['V', 'Scoop', 'Crew', 'High']], sleeve = ['sleeve', 'Sleeve', ['None', 'Short', 'Long']], fit = ['fit', 'Fit', ['Close', 'Skims', 'Loose']];
+  if (p.kind === 'dress') return [neck, sleeve, ['len', 'Length', ['Short', 'Midi', 'Long']], fit];
+  const len = ['len', 'Length', ['Waist', 'Hip', 'Long']];
+  return p.type === 'Jacket' || p.type === 'Coat' ? [len, fit] : p.type === 'Shirt' ? [sleeve, len, fit] : [neck, sleeve, len, fit];
+}
+export function defaults(kind, type) {
+  const d = { top: { neck: 'Crew', sleeve: 'Long', len: 'Hip', fit: 'Skims' }, dress: { neck: 'V', sleeve: 'Short', len: 'Midi', fit: 'Skims' }, bottom: { fit: 'Straight', waist: 'High', len: 'Long' }, shoe: {} }[kind];
+  return { ...d, ...({ 'T-shirt': { sleeve: 'Short' }, Shirt: { neck: 'Collar' }, Shorts: { len: 'Short' }, Skirt: { len: 'Midi' }, Coat: { len: 'Long' } }[type] || {}) };
+}
+
+const isTop = (p) => (p.kind === 'top' || p.kind === 'dress'), outer = (p) => p.type === 'Jacket' || p.type === 'Coat';
+export const RULES = {
+  vneck: { t: 'V, scoop and wrap necks', is: (p) => isTop(p) && !outer(p) && ['V', 'Scoop'].includes(p.neck), good: 'The open neck works well on you.', bad: 'The open neck is one you’re unsure about.' },
+  highwaist: { t: 'High waists', is: (p) => p.kind === 'bottom' && p.waist === 'High', good: 'The high waist makes your legs look longer.', bad: 'Check you like where the waist sits.' },
+  wideleg: { t: 'Wide or straight legs', is: (p) => p.kind === 'bottom' && p.fit !== 'Slim', good: 'The wider shape balances your shoulders.', bad: 'Try a slimmer shape if this feels like a lot.' },
+  waistjacket: { t: 'Jackets that end at the waist', is: (p) => outer(p) && p.len === 'Waist', good: 'The short jacket keeps your shape.', bad: 'A longer jacket may feel better.' },
+  skim: { t: 'Tops that skim, not cling', is: (p) => isTop(p) && !outer(p) && p.fit === 'Skims', good: 'It skims, so it falls nicely.', bad: 'Try it a size closer or looser.' },
+  highneck: { t: 'High or chunky necks', is: (p) => isTop(p) && p.neck === 'High', good: 'The high neck works well on you.', bad: 'High necks can feel heavy on top. Try an open jacket over it.' },
+  pads: { t: 'Shoulder pads and puff sleeves', is: () => false },
+  boxy: { t: 'Boxy tops left untucked', is: (p) => p.kind === 'top' && !outer(p) && p.fit === 'Loose', good: 'The loose shape works well on you.', bad: 'Tuck in the front so it doesn’t hang straight down.' },
+  longcoat: { t: 'Long, heavy coats', is: (p) => outer(p) && p.len === 'Long', good: 'The long line works well on you.', bad: 'Wear the long coat open so it doesn’t swamp you.' },
+  widetop: { t: 'Scoop and wide necks', is: (p) => isTop(p) && !outer(p) && p.neck === 'Scoop', good: 'The wide neck brings the eye up.', bad: 'Check the neckline feels right.' },
+  slim: { t: 'Slim or skinny legs', is: (p) => p.kind === 'bottom' && p.fit === 'Slim' && p.type !== 'Skirt', good: 'The slim shape works well on you.', bad: 'Slim legs can look top heavy. A longer top helps.' },
+  lowrise: { t: 'Low waists', is: (p) => p.kind === 'bottom' && p.waist === 'Low', good: 'The low waist works well on you.', bad: 'Low waists can shorten your legs. Try a shorter top.' },
+  fitted: { t: 'Close-fitting tops', is: (p) => isTop(p) && !outer(p) && p.fit === 'Close', good: 'The close fit shows your shape.', bad: 'Check it lies flat with no pulling.' },
+};
+export const SHAPES = {
+  inverted: { t: 'Inverted triangle', d: 'Shoulders wider than hips', yes: ['vneck', 'highwaist', 'wideleg'], no: ['highneck', 'pads'] },
+  triangle: { t: 'Triangle', d: 'Hips wider than shoulders', yes: ['widetop', 'highwaist', 'wideleg', 'pads', 'waistjacket'], no: ['lowrise', 'slim'] },
+  hourglass: { t: 'Hourglass', d: 'Shoulders and hips match, with a smaller waist', yes: ['vneck', 'highwaist', 'fitted'], no: ['boxy', 'lowrise'] },
+  rectangle: { t: 'Rectangle', d: 'Shoulders, waist and hips about the same', yes: ['highwaist', 'waistjacket', 'pads', 'widetop'], no: ['lowrise', 'boxy'] },
+  round: { t: 'Round', d: 'Fuller in the middle', yes: ['vneck', 'skim', 'wideleg'], no: ['fitted', 'highneck'] },
+};
+// The two lists for someone: what to try first, and what to check in the mirror.
+export function lists(me) {
+  const s = SHAPES[me.shape], yes = new Set(s?.yes), no = new Set(s?.no), put = (a, b, ks) => ks.forEach((k) => { if (!b.has(k)) a.add(k); });
+  if (me.petite) { put(yes, no, ['highwaist', 'waistjacket']); put(no, yes, ['longcoat']); }
+  if (me.bust) { yes.delete('fitted'); put(yes, no, ['vneck', 'skim']); put(no, yes, ['highneck', 'boxy']); }
+  for (const [k, v] of Object.entries(me.moved || {})) if (RULES[k]) { yes.delete(k); no.delete(k); (v === 'yes' ? yes : no).add(k); }
+  const order = Object.keys(RULES), sort = (x) => order.filter((k) => x.has(k)); return { yes: sort(yes), no: sort(no) };
+}
+export const shapeName = (me) => [SHAPES[me.shape]?.t, me.bust && 'fuller bust', me.petite && 'petite'].filter(Boolean).join(', ');
+
+const pal = (t) => t.split(',').map((x) => x.split(':'));
+const PAL = {
+  warm: [pal('Peach:#F2A98A,Camel:#C49A5E,Sage:#9CAB7A,Coral:#E8745A,Soft teal:#4E9A94'), pal('Rust:#A8442A,Mustard:#D9A021,Olive:#6B7A3E,Tomato:#D8402B,Deep teal:#17616A'), pal('Orange:#E5702A,Gold:#E0A91B,Moss:#5F7A2B,Tomato:#D8402B,Turquoise:#1592A0')],
+  cool: [pal('Soft pink:#EDB4C8,Sky blue:#9CC0E8,Lavender:#B9A8DC,Raspberry:#C23A6B,Navy:#26365C'), pal('Berry:#9C2A52,True red:#C4152F,Cobalt:#2747C7,Emerald:#0B7A55,Navy:#26365C'), pal('Hot pink:#D9337F,True red:#C4152F,Cobalt:#2747C7,Emerald:#0B7A55,Violet:#6A3FB5')],
+  both: [pal('Dusty pink:#D99BA0,Denim:#5B7FA8,Sage:#9CAB7A,Soft red:#CF4A48,Navy:#26365C'), pal('Berry:#9C2A52,Teal:#17757A,Forest:#24573F,Red:#CC2A2A,Navy:#26365C'), pal('Magenta:#C02A78,Teal:#17757A,Kelly green:#1C8A4A,Red:#CC2A2A,Royal blue:#2747C7')],
+};
+export function palette(me) {
+  if (!(me.skin >= 0 && me.metal >= 0)) return [];
+  return [...PAL[['warm', 'cool', 'both'][me.metal]][me.skin], [['Cream', '#F6E9CB'], ['Off-white', '#F9F6EF'], ['Bright white', '#FFFFFF']][me.white ?? 1]];
+}
+export const suitsMe = (h, me) => palette(me).some((c) => dist(c[1], h) < 110);
+
+// What works, and what needs a tweak, for one piece.
+export function check(p, me) {
+  const l = lists(me), good = l.yes.filter((k) => RULES[k].is(p)).map((k) => RULES[k].good), tweak = l.no.filter((k) => RULES[k].is(p)).map((k) => RULES[k].bad);
+  if (isTop(p) && suitsMe(p.hex, me)) good.push('The colour is one of yours.');
+  if (isTop(p) && p.fit === 'Close' && me.bust) tweak.push('Check it lies flat across the bust, with no pulling.');
+  return { good: [...new Set(good)], tweak: [...new Set(tweak)] };
+}
+// How the colours get on: calm, good or loud.
+export function mood(pieces) {
+  const loud = pieces.map((p) => nearest(p.hex)[0]).filter((n) => n in HUE && !SOFT.includes(n)), hues = [...new Set(loud)].map((n) => HUE[n]), busy = pieces.filter((p) => p.pattern && p.pattern !== 'Plain').length;
+  const gap = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+  if (busy > 1) return { k: 'loud', why: 'Two patterns are fighting. Swap one for something plain.' };
+  if (hues.length > 2) return { k: 'loud', why: 'That’s three strong colours. Swap one for something quiet.' };
+  if (hues.length === 2) { const g = gap(...hues); return g <= 40 ? { k: 'good', why: 'The two strong colours are close cousins, so they look planned.' } : g >= 140 ? { k: 'good', why: 'The two strong colours are opposites, and that works.' } : { k: 'loud', why: 'The two strong colours are pulling against each other.' }; }
+  if (hues.length === 1) return { k: 'good', why: busy ? 'One strong colour and one pattern. Just enough going on.' : 'One strong colour, and everything else lets it shine.' };
+  if (busy) return { k: 'good', why: 'One pattern, with quiet colours around it.' };
+  return { k: 'calm', why: 'Quiet colours that all get on. Easy to wear.' };
+}
+export const FEEL = { 2: 3, 1: 0, 0: -4 };
+export function outfits(pieces) {
+  const t = pieces.filter((p) => p.kind === 'top'), d = pieces.filter((p) => p.kind === 'dress'), b = pieces.filter((p) => p.kind === 'bottom'), s = pieces.filter((p) => p.kind === 'shoe'), out = [];
+  for (const x of t) for (const y of b) for (const z of s) out.push([x, y, z]);
+  for (const x of d) for (const z of s) out.push([x, z]);
+  return out;
+}
+const key = (o) => o.map((p) => p.id).sort().join('+');
+export const outfitKey = key;
+// Pick something good for today that hasn't been worn lately.
+export function pick(pieces, me, wears, day, skip = []) {
+  const all = outfits(pieces); if (!all.length) return null;
+  const recent = wears.slice(-6).flatMap((w) => w.ids), felt = {}; for (const w of wears) if (w.feel != null) felt[[...w.ids].sort().join('+')] = w.feel;
+  const step = Math.max(1, Math.ceil(all.length / 4000)), good = Object.fromEntries(pieces.map((p) => { const c = check(p, me); return [p.id, c.good.length - c.tweak.length]; }));
+  let best = null, top = -1e9;
+  all.forEach((o, i) => {
+    if (i % step) return; const k = key(o); if (skip.includes(k)) return;
+    let v = { calm: 1, good: 3, loud: -4 }[mood(o).k] + (FEEL[felt[k]] ?? 0) * 1.5 + (hash(day + k) % 100) / 25;
+    for (const p of o) v += (FEEL[p.feel] ?? 0) + good[p.id] * 0.7 - (recent.includes(p.id) ? 1.5 : 0);
+    if (v > top) { top = v; best = o; }
+  });
+  return best;
+}
+
+// Pieces worth looking for. `rule` is the advice each one follows.
+const I = (id, name, kind, type, rule, why, tip, x) => ({ id, kind, type, name, rule, why, tip, pattern: 'Plain', ...defaults(kind, type), ...x });
+export const IDEAS = [
+  I('i-vknit', 'V neck knit', 'top', 'Knit', 'vneck', 'A V neck opens up your top half. Look for one that skims your bust, then falls straight.', 'It lies flat across the front, with no pulling.', { neck: 'V' }),
+  I('i-widetrs', 'Wide trousers', 'bottom', 'Trousers', 'wideleg', 'Width below evens out your shoulders, and a high waist makes your legs look longer.', 'The hem nearly reaches the floor with your shoes on.', { fit: 'Wide', hex: '#26365C' }),
+  I('i-shortjkt', 'Short jacket', 'top', 'Jacket', 'waistjacket', 'It ends at the waist, so it won’t swamp you. Pick soft shoulders with no padding.', 'It closes at the front, or looks good open.', { len: 'Waist', hex: '#4F78B0' }),
+  I('i-scoop', 'Scoop tee', 'top', 'T-shirt', 'vneck', 'A low round neck is the easy version of a V, and goes under everything.', 'The neck lies flat and the sleeves don’t pinch.', { neck: 'Scoop' }),
+  I('i-wrap', 'Wrap dress', 'dress', 'Dress', 'vneck', 'The wrap gives you a V neck and a waist in one piece.', 'It stays closed when you sit down.', { neck: 'V' }),
+  I('i-highjean', 'Straight jeans', 'bottom', 'Jeans', 'highwaist', 'A high waist and a straight leg suit almost any top you tuck in.', 'You can sit down without them digging in.', { hex: '#4B73AE' }),
+  I('i-skirt', 'Swishy skirt', 'bottom', 'Skirt', 'highwaist', 'It sits high, then moves. It’s the quickest way to dress up a plain tee.', 'The hem lands at a slim part of your leg.', { fit: 'Wide', hex: '#0B7A55' }),
+  I('i-skimtop', 'Silky top', 'top', 'Top', 'skim', 'Soft fabric that skims looks smart without clinging.', 'It moves with you, and the seams sit on your shoulders.', { neck: 'V', sleeve: 'Short' }),
+  I('i-widetop', 'Wide neck knit', 'top', 'Knit', 'widetop', 'A wide neck brings the eye up to your shoulders and face.', 'It stays put when you lift your arms.', { neck: 'Scoop' }),
+  I('i-fitted', 'Fitted top', 'top', 'Top', 'fitted', 'A close fit shows the shape you already have.', 'It’s smooth all the way round.', { neck: 'Scoop', fit: 'Close' }),
+];
+export function ideas(me, pieces, no, list) {
+  const yes = lists(me).yes, near = palette(me), mine = pieces.filter((p) => !p.sample || pieces.every((q) => q.sample));
+  const same = (a, b) => a.kind === b.kind && a.type === b.type && ['neck', 'len', 'fit', 'waist'].every((k) => a[k] === b[k]);
+  return IDEAS.filter((i) => (!me.shape || yes.includes(i.rule)) && !no.includes(i.id) && !list.includes(i.id) && !mine.some((p) => same(i, p)))
+    .map((i, n) => ({ ...i, hex: i.hex || (near.length ? near[(n + 0) % Math.min(near.length, 4)][1] : ['#9C2A52', '#17757A', '#2747C7'][n % 3]) }));
+}
+// Up to three pieces already in the closet that would go with an idea.
+export function goesWith(i, pieces) {
+  const want = i.kind === 'bottom' ? ['top', 'shoe'] : i.kind === 'dress' ? ['shoe'] : ['bottom', 'shoe'];
+  const rank = (k) => pieces.filter((p) => p.kind === k).map((p) => [{ calm: 2, good: 3, loud: 0 }[mood([i, p]).k] + (FEEL[p.feel] ?? 0) / 3, p]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+  const a = rank(want[0]), b = want[1] ? rank(want[1]) : []; return [...a.slice(0, b.length ? 2 : 3), ...b.slice(0, a.length > 1 ? 1 : 2)].slice(0, 3);
+}
+const S = (id, name, kind, type, hex, x = {}) => ({ id, name, kind, type, hex, pattern: 'Plain', ...defaults(kind, type), sample: true, ...x });
+export const SAMPLES = [S('s1', 'Navy jacket', 'top', 'Jacket', '#26365C'), S('s2', 'Olive knit', 'top', 'Knit', '#6B7A3E'), S('s3', 'Stripy tee', 'top', 'T-shirt', '#FBFBF9', { pattern: 'Stripes' }), S('s4', 'Pink knit', 'top', 'Knit', '#EC82AC'), S('s5', 'Cream trousers', 'bottom', 'Trousers', '#EBD9B2'), S('s6', 'Blue jeans', 'bottom', 'Jeans', '#4B73AE'), S('s7', 'Black jeans', 'bottom', 'Jeans', '#2F2F33'), S('s8', 'White trainers', 'shoe', 'Trainers', '#FBFBF9'), S('s9', 'Red trainers', 'shoe', 'Trainers', '#D8432E'), S('s10', 'Black shoes', 'shoe', 'Flats', '#2F2F33')];
+// Reads a list of clothes pasted in. Anything it doesn't recognise falls back to a sensible answer.
+export function readClothes(text) {
+  let v; try { v = JSON.parse(String(text).replace(/^[^[{]*/, '').replace(/[^\]}]*$/, '')); } catch { return []; }
+  const list = Array.isArray(v) ? v : Array.isArray(v?.pieces) ? v.pieces : []; const low = (s) => String(s ?? '').trim().toLowerCase();
+  return list.flatMap((x) => {
+    if (!x || typeof x !== 'object') return [];
+    const kind = Object.keys(KINDS).find((k) => k === low(x.kind)) || Object.keys(TYPES).find((k) => TYPES[k].some((t) => low(t) === low(x.type))); if (!kind) return [];
+    const type = TYPES[kind].find((t) => low(t) === low(x.type)) || TYPES[kind][0], p = { kind, type, ...defaults(kind, type) };
+    p.hex = /^#[0-9a-f]{6}$/i.test(x.hex) ? x.hex : (COLOURS.find((c) => low(c[0]) === low(x.colour)) || COLOURS[5])[1];
+    p.pattern = PATTERNS.find((t) => low(t) === low(x.pattern)) || 'Plain';
+    for (const [k, , opts] of asks(p)) p[k] = opts.find((o) => low(o) === low(x[k])) || p[k];
+    p.name = String(x.name || nearest(p.hex)[0] + ' ' + type).replace(/[<>]/g, '').slice(0, 28);
+    if ([0, 1, 2].includes(x.feel)) p.feel = x.feel;
+    return [p];
+  });
+}

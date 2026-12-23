@@ -1,0 +1,144 @@
+// Draws everything: the painted letters, the clothes, and the bands they sit on.
+import { LETTERS } from './letters.js';
+
+const r1 = (n) => Math.round(n * 10) / 10;
+export const hash = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+
+// ---------- colour
+export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+export const hex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+export const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * t)); };
+export const dist = (a, b) => { const x = rgb(a), y = rgb(b), m = (x[0] + y[0]) / 2, d = x.map((v, i) => v - y[i]); return Math.sqrt((2 + m / 256) * d[0] ** 2 + 4 * d[1] ** 2 + (2 + (255 - m) / 256) * d[2] ** 2); };
+const lum = (h) => { const [a, b, c] = rgb(h); return (a * 0.3 + b * 0.59 + c * 0.11) / 255; };
+const shade = (h) => lum(h) < 0.2 ? mix(h, '#000000', 0.45) : mix(h, '#000000', 0.22);
+const light = (h) => mix(h, '#FFFFFF', lum(h) < 0.2 ? 0.14 : 0.2);
+
+// ---------- painted letters
+const clean = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").toUpperCase().replace(/[^A-Z0-9&'+ -]/g, '');
+// One painted line that fills the box: every letter gets its own height on a wavy line.
+function line(text, x, y, w, h, seed = 0, gap = 4) {
+  const cs = [...text], tall = cs.map((c) => c === ' ' ? 30 : (LETTERS[c] || LETTERS['-']).w);
+  const k = Math.min((w - gap * (cs.length - 1)) / tall.reduce((a, b) => a + b, 0), h / 100 * 1.75);
+  const high = Math.min(h, k * 100 * 3.4), top = y + (h - high) / 2;
+  let cx = x, d = '';
+  cs.forEach((c, i) => {
+    const g = LETTERS[c];
+    if (g) {
+      const up = high * 0.06 * (1 + Math.sin(i * 1.7 + seed)), low = high * 0.06 * (1 + Math.sin(i * 2.3 + seed * 2 + 1));
+      const small = g.h < 80, room = high - up - low, ky = small ? k : room / g.h;
+      const oy = small ? top + up + (c === "'" ? 0 : (room - g.h * ky) / 2) : top + up;
+      for (const p of g.p) { for (let j = 0; j < p.length; j += 2) d += (j ? 'L' : 'M') + r1(cx + p[j] * k) + ' ' + r1(oy + p[j + 1] * ky); d += 'Z'; }
+    }
+    cx += tall[i] * k + gap;
+  });
+  return d;
+}
+const ink = (d, fill, fat = 2.4) => `<path d="${d}" fill="${fill}" fill-rule="evenodd" stroke="${fill}" stroke-width="${fat}" stroke-linejoin="round"/>`;
+// Split a name into at most `max` lines of similar length.
+export function split(name, max = 2) {
+  const w = clean(name).split(/\s+/).filter(Boolean); if (!w.length) return ['?'];
+  let best = [w.join(' ')], cost = 1e9;
+  const go = (i, rows) => {
+    if (i === w.length) { const c = Math.max(...rows.map((r) => r.length)) + (rows.length === 1 && w.length > 1 ? 4 : 0); if (c < cost) { cost = c; best = rows; } return; }
+    go(i + 1, [...rows.slice(0, -1), rows.at(-1) + ' ' + w[i]]);
+    if (rows.length < max) go(i + 1, [...rows, w[i]]);
+  };
+  go(1, [w[0]]); return best;
+}
+export function word(text, w, h, fill, seed = 1, label = text) {
+  return `<svg class="word" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">${ink(line(clean(text), 3, 3, w - 6, h - 6, seed), fill, 1.6)}</svg>`;
+}
+
+// ---------- clothes. Each is drawn in a box 200 wide and 214 tall.
+const P = (d, f) => `<path d="${d}" fill="${f}"/>`;
+const L = (d, s, w = 2.5) => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}"/>`;
+let clipId = 0;
+function pattern(p, body) {
+  if (!p.pattern || p.pattern === 'Plain') return '';
+  const c = p.hex2 || (lum(p.hex) > 0.62 ? '#26365C' : '#FBFBF9'), id = 'c' + (++clipId); let s = '';
+  if (p.pattern === 'Stripes') for (let y = 24; y < 240; y += 21) s += `<path d="M0 ${y}H200" stroke="${c}" stroke-width="8"/>`;
+  if (p.pattern === 'Checks') { for (let y = 10; y < 240; y += 26) s += `<path d="M0 ${y}H200" stroke="${c}" stroke-width="10" opacity=".55"/>`; for (let x = 6; x < 200; x += 26) s += `<path d="M${x} 0V240" stroke="${c}" stroke-width="10" opacity=".55"/>`; }
+  if (p.pattern === 'Spots') for (let y = 12, i = 0; y < 240; y += 17, i++) for (let x = i % 2 ? 4 : 14; x < 200; x += 20) s += `<circle cx="${x}" cy="${y}" r="4.2" fill="${c}"/>`;
+  if (p.pattern === 'Floral') for (let y = 16, i = 0; y < 240; y += 26, i++) for (let x = i % 2 ? 6 : 21; x < 200; x += 30) s += [0, 1, 2, 3, 4].map((a) => `<circle cx="${r1(x + 5 * Math.cos(a * 1.257))}" cy="${r1(y + 5 * Math.sin(a * 1.257))}" r="3.6" fill="${c}"/>`).join('') + `<circle cx="${x}" cy="${y}" r="2.6" fill="#FFC83D"/>`;
+  return `<clipPath id="${id}"><path d="${body}"/></clipPath><g clip-path="url(#${id})">${s}</g>`;
+}
+const NECK = { V: 'L100 70 126 22', Scoop: 'C78 66 122 66 126 22', Crew: 'C86 38 114 38 126 22', High: 'C86 30 114 30 126 22', Collar: 'L100 56 126 22' };
+const SLEEVE = {
+  Long: 'M150 30C158 34 162 38 164 42 176 56 182 104 188 150 188 156 186 160 181 161L163 165C159 165 157 163 156 159L136 80ZM50 30C42 34 38 38 36 42 24 56 18 104 12 150 12 156 14 160 19 161L37 165C41 165 43 163 44 159L64 80Z',
+  Short: 'M148 28C158 33 164 38 168 44L183 84 156 97 138 66ZM52 28C42 33 36 38 32 44L17 84 44 97 62 66Z', None: '',
+};
+function top(p) {
+  const s = shade(p.hex), f = { Close: -5, Skims: 0, Loose: 9 }[p.fit] ?? 0, b = { Waist: 156, Hip: 196, Long: 222 }[p.len] ?? 196, l = 54 - f, r = 146 + f;
+  const shirt = p.type === 'Shirt', n = NECK[shirt ? 'Collar' : p.neck] || NECK.Crew, bare = p.sleeve === 'None';
+  const arms = bare ? `C132 24 136 26 139 32 140 56 143 74 ${r} 90L${r + 2} ${b}` : `C142 26 150 29 156 34L${r} 104 ${r + 2} ${b}`, arms2 = bare ? `${l} 90C57 74 60 56 61 32 64 26 68 24 74 22Z` : `${l} 104 44 34C50 29 58 26 74 22Z`;
+  const body = `M74 22${n}${arms}C${r + 2} ${b + 5} ${r} ${b + 8} ${r - 4} ${b + 8}H${l + 4}C${l} ${b + 8} ${l - 2} ${b + 5} ${l - 2} ${b}L${arms2}`, sl = SLEEVE[p.sleeve] ?? SLEEVE.Long;
+  let o = (sl ? P(sl, p.hex) : '') + P(body, p.hex) + pattern(p, sl + body);
+  if (!bare) o += L(`M${l + 1} 86L${l} 142M${r - 1} 86L${r} 142`, s, 3);
+  if (p.type === 'Knit') o += P(`M${l - 2} ${b - 8}H${r + 2}V${b}C${r + 2} ${b + 5} ${r} ${b + 8} ${r - 4} ${b + 8}H${l + 4}C${l} ${b + 8} ${l - 2} ${b + 5} ${l - 2} ${b}Z`, s) + (p.sleeve === 'Long' ? P('M14 142L46 149 44 159C43 163 41 165 37 165L19 161C14 160 12 156 12 150ZM186 142L154 149 156 159C157 163 159 165 163 165L181 161C186 160 188 156 188 150Z', s) : '');
+  o += shirt ? L(`M100 56V${b + 8}`, s, 3) + P('M74 22L100 56 82 74 64 36ZM126 22L100 56 118 74 136 36Z', light(p.hex)) + [84, 112, 140, 168, 196].filter((y) => y < b).map((y) => `<circle cx="105" cy="${y}" r="2.6" fill="${s}"/>`).join('') : L(`M74 22${n}`, s, p.type === 'Knit' ? 8 : 6);
+  if (p.neck === 'High' && !shirt) o += P('M76 4H124L128 28C114 38 86 38 72 28Z', s);
+  return o;
+}
+function jacket(p) {
+  const h = p.hex, s = shade(h), li = light(h), b = { Waist: 146, Hip: 199, Long: 226 }[p.len] ?? 199, f = p.fit === 'Loose' ? 6 : 0, tee = dist(h, '#FBFBF9') < 90 ? '#26365C' : '#FBFBF9';
+  const A = `M78 18C64 24 48 30 38 38 28 48 22 92 14 150 13 156 15 160 20 161L38 164C42 164 44 162 45 158L58 98C58 120 ${57 - f} ${b - 20} ${55 - f} ${b} ${55 - f} ${b + 3} 57 ${b + 5} 60 ${b + 5}H88C91 ${b + 5} 92 ${b + 3} 92 ${b}L90 60Z`;
+  const B = `M122 18C136 24 152 30 162 38 172 48 178 92 186 150 187 156 185 160 180 161L162 164C158 164 156 162 155 158L142 98C142 120 ${143 + f} ${b - 20} ${145 + f} ${b} ${145 + f} ${b + 3} 143 ${b + 5} 140 ${b + 5}H112C109 ${b + 5} 108 ${b + 3} 108 ${b}L110 60Z`;
+  const y = Math.min(b - 34, 150);
+  return P(`M80 22C88 34 112 34 120 22L126 60 122 ${b - 3}H78L74 60Z`, tee) + L('M82 26C90 40 110 40 118 26', shade(tee), 3) + P(A, h) + P(B, h) + pattern(p, A + B) + P('M78 18L70 40 84 50 80 62 91 84 90 56ZM122 18L130 40 116 50 120 62 109 84 110 56Z', li)
+    + P('M58 98L62 76 61 130ZM142 98L138 76 139 130Z', s) + P(`M62 ${y}H84V${y + 24}H62ZM116 ${y}H138V${y + 24}H116Z`, s) + L('M16 146L44 152M184 146L156 152', s, 3);
+}
+const LEG = { Slim: [146, 107], Straight: [154, 108], Wide: [170, 107] };
+function bottom(p) {
+  const h = p.hex, s = shade(h), li = light(h), y0 = { High: 6, Mid: 14, Low: 24 }[p.waist] ?? 10, len = { Long: 211, Midi: 168, Short: 98 }[p.len] ?? 211, wide = LEG[p.fit]?.[0] ?? 154, t = (len - 10) / 201, hem = 136 + (wide - 136) * (p.type === 'Skirt' ? Math.max(t, 0.75) * 1.25 : p.len === 'Short' ? Math.max(t, 0.7) : t);
+  if (p.type === 'Skirt') {
+    const d = `M66 ${y0}H134C140 ${y0 + 40} ${hem} ${len - 40} ${hem + 2} ${len}Q100 ${len + 7} ${198 - hem} ${len}C${200 - hem} ${len - 40} 60 ${y0 + 40} 66 ${y0}Z`;
+    return P(d, h) + pattern(p, d) + P(`M66 ${y0}H134L135 ${y0 + 13}H65Z`, li) + (p.fit === 'Slim' ? '' : L(`M84 ${y0 + 18}L${r1(200 - hem + (hem - 100) * 0.6)} ${len - 4}M116 ${y0 + 18}L${r1(hem - (hem - 100) * 0.6)} ${len - 4}`, s));
+  }
+  const crotch = Math.min(80, len - 16), d = `M66 ${y0}H134C137 ${y0 + 30} ${r1(hem - 5)} ${len - 60 > y0 + 32 ? len - 60 : y0 + 32} ${r1(hem)} ${len - 5}C${r1(hem)} ${len - 2} ${r1(hem - 2)} ${len} ${r1(hem - 5)} ${len}H112C109 ${len} 108 ${len - 2} 108 ${len - 5}L101 ${crotch}H99L92 ${len - 5}C92 ${len - 2} 91 ${len} 88 ${len}H${r1(205 - hem)}C${r1(202 - hem)} ${len} ${r1(200 - hem)} ${len - 2} ${r1(200 - hem)} ${len - 5}C${r1(205 - hem)} ${len - 60 > y0 + 32 ? len - 60 : y0 + 32} 63 ${y0 + 30} 66 ${y0}Z`;
+  const fold = p.len === 'Short' ? '' : `M80 62L${r1(200 - hem + (92 - 200 + hem) * 0.45)} ${len - 6}M120 62L${r1(hem - (hem - 108) * 0.45)} ${len - 6}`;
+  return P(d, h) + pattern(p, d) + P(`M66 ${y0}H134L135 ${y0 + 14}H65Z`, li) + L(`M100 ${y0 + 14}V${crotch - 6}M76 ${y0 + 16}L68 ${y0 + 46}M124 ${y0 + 16}L132 ${y0 + 46}` + fold, s);
+}
+function dress(p) {
+  const s = shade(p.hex), n = NECK[p.neck] || NECK.Crew, len = { Short: 138, Midi: 176, Long: 211 }[p.len] ?? 176, w = { Close: 6, Skims: 22, Loose: 36 }[p.fit] ?? 22, bare = p.sleeve === 'None';
+  const body = `M74 22${n}${bare ? 'C132 24 136 26 138 32 138 50 140 62 142 72' : 'C142 26 150 29 154 34L142 72'}L134 100 ${138 + w} ${len}Q100 ${len + 8} ${62 - w} ${len}L66 100 58 72${bare ? 'C60 62 62 50 62 32 64 26 68 24 74 22Z' : 'L46 34C50 29 58 26 74 22Z'}`, sl = SLEEVE[p.sleeve] ?? '';
+  return (sl ? P(sl, p.hex) : '') + P(body, p.hex) + pattern(p, sl + body) + P('M66 96H134L135 104H65Z', s) + L(`M84 108L${80 - w * 0.4} ${len - 4}M116 108L${120 + w * 0.4} ${len - 4}`, s) + L(`M74 22${n}`, s, 5) + (p.neck === 'High' ? P('M76 6H124L128 28C114 38 86 38 72 28Z', s) : '');
+}
+function shoe(p) {
+  const h = p.hex, s = shade(h), li = light(h), sole = dist(h, '#FBFBF9') < 90 ? '#C3C9CF' : p.type === 'Trainers' ? '#F1ECE4' : mix(shade(h), '#000000', 0.35), up = 'M20 124C18 108 20 92 25 80 38 90 54 88 68 72L78 70C92 84 106 98 124 104 146 110 168 112 178 124 184 132 183 142 180 146H20Z';
+  if (p.type === 'Boots') return P('M26 20H84C82 52 82 78 90 92 112 104 150 104 172 118 184 126 184 140 180 146H20C16 104 28 62 26 20Z', h) + P('M26 20H84L83 34H26Z', li) + P('M52 34H66L64 84H50Z', s) + P('M18 142H183C184 150 180 157 172 157H96L92 151H60V157H26C18 157 16 150 18 142Z', sole);
+  if (p.type === 'Heels') return P('M24 60C38 78 62 92 92 112 124 124 160 124 180 138 184 144 182 150 176 151H132C104 146 78 122 52 106 42 100 36 108 38 124L33 156H24C22 124 14 92 24 60Z', h) + P('M24 60C38 78 62 92 92 112 80 116 60 106 46 94 34 84 26 72 24 60Z', s);
+  if (p.type === 'Sandals') return P('M16 136C60 128 130 130 184 138 188 146 184 156 176 156H26C16 156 12 146 16 136Z', sole) + P('M22 136C24 112 30 98 40 84L54 90C46 104 44 120 46 134ZM112 132C116 112 130 104 144 104 158 106 168 118 172 136Z', h) + P('M34 98C54 92 74 94 92 104L88 114C70 104 52 104 32 110Z', li);
+  if (p.type === 'Flats') return P('M20 122C20 108 22 98 28 92 44 104 70 116 104 114 122 104 142 108 164 118 180 126 184 138 180 146H20Z', h) + P('M28 92C44 104 70 116 104 114 88 126 54 124 24 108Z', s) + P('M18 142H183C184 150 180 154 172 154H26C19 154 16 150 18 142Z', sole);
+  return P(up, h) + P('M20 124C18 108 20 92 25 80 32 86 40 87 46 86L50 146H20Z', s) + P('M17 140H183C184 150 180 156 172 156H26C19 156 16 150 17 140Z', sole) + L('M76 92L90 80M88 102L102 90M100 110L113 99', dist(h, '#FBFBF9') < 90 ? '#C3C9CF' : '#FBFBF9', 5);
+}
+export const garment = (p) => p.kind === 'shoe' ? shoe(p) : p.kind === 'bottom' ? bottom(p) : p.kind === 'dress' ? dress(p) : p.type === 'Jacket' || p.type === 'Coat' ? jacket(p) : top(p);
+export const icon = (p, w = 88, h = 90) => `<svg viewBox="${p.kind === 'shoe' ? '0 10 200 160' : '0 0 200 230'}" width="${w}" height="${h}" aria-hidden="true">${garment(p)}</svg>`;
+
+// ---------- bands: [background, letters, colour family]
+export const GROUND = [['#A9C3F5', '#132C91', 'blue'], ['#FFD25E', '#132C91', 'yellow'], ['#FFB7CE', '#7D0B34', 'pink'], ['#F0693E', '#430813', 'orange'], ['#7FD1C0', '#0A3A35', 'teal'], ['#C9EE7A', '#1D4628', 'lime'], ['#1F6B4C', '#D6F78F', 'green'], ['#C3B0F7', '#2E1270', 'purple'], ['#3B47C9', '#FFE08A', 'indigo']];
+// Give each piece a background it stands out on, and never the same family twice.
+export function grounds(pieces, taken = []) {
+  const used = [...taken];
+  return pieces.map((p) => {
+    const best = GROUND.map((g) => ({ g, v: Math.min(dist(g[0], p.hex), 260) + (hash(p.id + g[2]) % 90) - (used.includes(g[2]) ? 400 : 0) })).sort((a, b) => b.v - a.v)[0].g;
+    used.push(best[2]); return best;
+  });
+}
+// A full band: painted name on one side, the piece on the other. `h` is its height when it is 390 wide.
+export function band(p, h, ground, cls = '') {
+  const [bg, fg] = ground, seed = hash(p.name) % 9; let art, box = [];
+  if (p.kind === 'shoe') { const s = 1.02 * Math.min(h / 150, 1.35), x = 390 - 184 * s - 1, y = h - 158 * s - 2; art = `translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})`; const tall = p.type === 'Boots', m = h * 0.49; box = [[10, 7, x + (tall ? 8 : 26) * s - 10, m - 9], [10, m + 3, x + 14 * s - 10, h - m - 10]]; }
+  else if (p.kind === 'bottom') { const s = 1.36 * h / 250, x = -62 * s / 1.36 - (p.fit === 'Wide' ? -14 : 0), e = { Slim: 146, Straight: 154, Wide: 172 }[p.fit] ?? 154, long = p.len === 'Long' ? 1 : 0.8, m = h * 0.52, a = x + 138 * s + 10, b = x + (134 + (e - 134) * long) * s + 6 + (p.type === 'Skirt' ? 8 : 0); art = `translate(${r1(x)} ${r1(-4 * s / 1.36)}) scale(${r1(s * 100) / 100})`; box = [[a, 9, 382 - a, m - 12], [b, m + 4, 382 - b, h - m - 12]]; }
+  else if (p.kind === 'dress' && h > 380) { const rows = split(p.name, 2), hh = Math.min(h * 0.15, 84), y = 14 + rows.length * hh, s = Math.min((h - y - 6) / 214, 2); art = `translate(${r1(195 - 100 * s)} ${r1(y - 14 * s + 8)}) scale(${r1(s * 100) / 100})`; box = rows.map((_, i) => [14, 12 + i * hh, 362, hh - 8]); }
+  else { const s = Math.min(1.42 * h / 304, 1.6), x = 390 - 151 * s, m = h * 0.47, slv = p.sleeve === 'None' ? 40 : p.sleeve === 'Short' ? 14 : 10; art = `translate(${r1(x)} ${r1(14 * s / 1.42)}) scale(${r1(s * 100) / 100})`; const n = split(p.name).some((t) => t.length > 9) && split(p.name, 3).length > 2 ? 3 : 2, a = x + (p.sleeve === 'None' ? 52 : p.sleeve === 'Short' ? 24 : 29) * s - 14, b = x + slv * s - 16;
+    box = n === 3 ? [0, 1, 2].map((i) => [12, 10 + i * (h - 16) / 3, i ? b : a, (h - 16) / 3 - 9]) : [[12, 10, a, m - 13], [12, m + 4, b, h - m - 13]]; }
+  const rows = split(p.name, box.length);
+  if (rows.length === 1 && box.length > 1) box = [[Math.max(box[0][0], box[1][0]), h * 0.16, Math.min(box[0][0] + box[0][2], box[1][0] + box[1][2]) - Math.max(box[0][0], box[1][0]), h * 0.68]];
+  const text = rows.map((t, i) => line(t, ...box[i], seed + i * 2)).join('');
+  return `<svg class="band ${cls}" viewBox="0 0 390 ${r1(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:${bg}">${ink(text, fg)}<g transform="${art}">${garment(p)}</g></svg>`;
+}
+// A band with only painted words in it, such as ADD SHOES.
+export function plain(rows, h, bg, fg, w = 390, fit = 'slice') {
+  const pad = w > 200 ? 16 : 9, hh = (h - pad * 1.4) / rows.length;
+  return `<svg class="band" viewBox="0 0 ${w} ${r1(h)}" preserveAspectRatio="xMidYMid ${fit}" aria-hidden="true" style="background:${bg}">${ink(rows.map((t, i) => line(clean(t), pad, pad * 0.7 + i * hh + 2, w - pad * 2, hh - 5, i + 1)).join(''), fg, w > 200 ? 2.4 : 1.6)}</svg>`;
+}
