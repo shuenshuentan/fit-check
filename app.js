@@ -1,10 +1,11 @@
 // Fit Check. Everything is saved on this phone, under KEY, or by cloud.js when opened on claude.ai. Old data must keep opening after every update.
 import { band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
+import { BATCHES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, RULES, SHAPES, lists, shapeName, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
 
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
-const fresh = () => ({ v: 1, started: false, mode: '', pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
+const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
 let st; try { st = tidy(JSON.parse(localStorage.getItem(KEY)) || {}); } catch { st = fresh(); }
 let ui = { page: 'today', tab: 'shape', view: 'clothes', sheet: null, slide: {}, idea: 0, form: null }, saveBroken = false;
@@ -292,6 +293,19 @@ function cleanPieces(a) { return a.filter((p) => p && typeof p === 'object' && K
 let wide = innerWidth, tall = innerHeight;
 addEventListener('resize', () => { if (document.activeElement?.matches('input,textarea') || (innerWidth === wide && innerHeight === tall)) return; wide = innerWidth; tall = innerHeight; draw(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ready && st.started && !ui.sheet && st.on.day !== today()) { newDay(); askYesterday(); draw(); } });
+// Puts in each batch from clothes.js once. If any of its names are already here it was pasted in, so nothing is added.
+function fill() {
+  if (ME && !st.got.includes('me')) {
+    const { shape, bust, petite, skin, metal } = ME, m = st.me; st.got = [...st.got, 'me'];
+    if (!m.shape && !m.bust && !m.petite) Object.assign(m, { shape, bust, petite }); if (m.skin < 0) m.skin = skin; if (m.metal < 0) m.metal = metal; save();
+  }
+  for (const b of BATCHES) {
+    if (st.got.includes(b.id)) continue; st.got = [...st.got, b.id];
+    const own = st.pieces.filter((p) => !p.sample), names = new Set(own.map((p) => p.name)), add = readClothes(JSON.stringify(b.clothes));
+    if (add.length && !add.some((p) => names.has(p.name))) { drop(new Set(st.pieces.filter((p) => p.sample).map((p) => p.id))); st.pieces.push(...add.map((p, i) => ({ ...p, id: `${b.id}-${i + 1}`, at: b.id }))); st.started = true; st.on = {}; }
+    save();
+  }
+}
 const begin = () => { if (st.started) { newDay(); if (!ui.sheet) askYesterday(); } draw(); };
 const typing = () => ui.sheet === 'form' || document.activeElement?.matches('input,textarea');
 async function beginCloud() {
@@ -306,5 +320,5 @@ async function beginCloud() {
   } catch { cloud = null; }
   clearTimeout(t); ready = true; begin(); if (!cloud) say('I can’t reach your saved clothes, so changes may not be kept.');
 }
-if (ready) begin(); else beginCloud();
+if (ready) { fill(); begin(); } else beginCloud();
 if (!window.claude?.use && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
