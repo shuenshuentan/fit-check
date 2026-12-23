@@ -110,6 +110,13 @@ function trucker(p) {
   return P(SLEEVE.Long, h) + P(body, h) + pattern(p, SLEEVE.Long + body) + P(`M${l + 3} ${b - 10}H${r - 3}V${b + 5}H${l + 3}Z`, s) + L(`M${l + 1} 90V${b - 12}M${r - 1} 90V${b - 12}`, s, 3) + L(`M50 64H150M72 86L80 ${b - 12}M128 86L120 ${b - 12}`, s, 2) + L(`M100 40V${b + 5}`, s, 3) + pocket(64) + pocket(110)
     + Array.from({ length: Math.floor((b - 46) / 22) }, (_, i) => `<circle cx="105" cy="${54 + i * 22}" r="2.8" fill="${li}"/>`).join('') + P('M76 20L100 40 82 56 62 30ZM124 20L100 40 118 56 138 30Z', li) + L('M14 144L44 151M186 144L156 151', s, 4);
 }
+// A zipped hoodie, with the hood lying behind the neck.
+function hoodie(p) {
+  const h = p.hex, s = shade(h), b = { Waist: 150, Hip: 190, Long: 218 }[p.len] ?? 190, f = p.fit === 'Loose' ? 9 : p.fit === 'Close' ? -3 : 3, l = 54 - f, r = 146 + f;
+  const body = `M74 24L100 52 126 24C142 26 150 29 156 34L${r} 104 ${r} ${b + 5}H${l}V104L44 34C50 29 58 26 74 24Z`;
+  return P('M62 32C62 4 82 0 100 0 118 0 138 4 138 32L100 62Z', s) + P('M76 26C78 14 88 11 100 11 112 11 122 14 124 26L100 50Z', shade(s)) + P(SLEEVE.Long, h) + P(body, h) + pattern(p, SLEEVE.Long + body) + P(`M${l} ${b - 7}H${r}V${b + 5}H${l}Z`, s) + P('M74 22L100 52 90 62 62 34ZM126 22L100 52 110 62 138 34Z', light(h))
+    + L(`M${l + 1} 90V${b - 8}M${r - 1} 90V${b - 8}M72 ${b - 14}L80 ${b - 52}M128 ${b - 14}L120 ${b - 52}`, s, 3) + L(`M100 52V${b + 5}`, s, 4) + L('M14 146L44 153M186 146L156 153', s, 4);
+}
 const LEG = { Slim: [146, 107], Straight: [154, 108], Wide: [170, 107] };
 function bottom(p) {
   const h = p.hex, s = shade(h), li = light(h), y0 = { High: 6, Mid: 14, Low: 24 }[p.waist] ?? 10, len = { Long: 211, Midi: 168, Short: 98 }[p.len] ?? 211, wide = LEG[p.fit]?.[0] ?? 154, t = (len - 10) / 201, hem = 136 + (wide - 136) * (p.type === 'Skirt' ? Math.max(t, 0.75) * 1.25 : p.len === 'Short' ? Math.max(t, 0.7) : t);
@@ -138,7 +145,7 @@ function shoe(p) {
   if (p.type === 'Flats') return P('M20 122C20 108 22 98 28 92 44 104 70 116 104 114 122 104 142 108 164 118 180 126 184 138 180 146H20Z', h) + P('M28 92C44 104 70 116 104 114 88 126 54 124 24 108Z', s) + P('M18 142H183C184 150 180 154 172 154H26C19 154 16 150 18 142Z', sole);
   return P(up, h) + P('M20 124C18 108 20 92 25 80 32 86 40 87 46 86L50 146H20Z', s) + P('M17 140H183C184 150 180 156 172 156H26C19 156 16 150 17 140Z', sole) + L('M76 92L90 80M88 102L102 90M100 110L113 99', dist(h, '#FBFBF9') < 90 ? '#C3C9CF' : '#FBFBF9', 5);
 }
-export const garment = (p) => p.kind === 'shoe' ? shoe(p) : p.kind === 'bottom' ? bottom(p) : p.kind === 'dress' ? dress(p) : p.type === 'Denim jacket' ? trucker(p) : p.type === 'Jacket' || p.type === 'Coat' ? jacket(p) : top(p);
+export const garment = (p) => p.kind === 'shoe' ? shoe(p) : p.kind === 'bottom' ? bottom(p) : p.kind === 'dress' ? dress(p) : p.type === 'Denim jacket' ? trucker(p) : p.type === 'Hoodie' ? hoodie(p) : p.type === 'Jacket' || p.type === 'Coat' ? jacket(p) : top(p);
 export const icon = (p, w = 88, h = 90) => `<svg viewBox="${p.kind === 'shoe' ? '0 10 200 160' : '0 0 200 230'}" width="${w}" height="${h}" aria-hidden="true">${garment(p)}</svg>`;
 
 // ---------- bands: [background, letters, colour family]
@@ -156,7 +163,7 @@ export function band(p, h, ground, cls = '') {
   const [bg, fg] = ground, seed = hash(p.name) % 9, edge = h < 130 ? 12 : 15; let art, box = [];
   const high = (n) => (h - 2 * edge - (n - 1) * 9) / n, down = (n, i) => edge + i * (high(n) + 9);
   if (p.kind === 'shoe') { const s = 1.02 * Math.min(h / 150, 1.35), x = 390 - 184 * s - 1, y = h - 158 * s - 2; art = `translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})`; const tall = p.type === 'Boots'; box = [[14, down(2, 0), x + (tall ? 8 : 26) * s - 18, high(2)], [14, down(2, 1), x + 14 * s - 18, high(2)]]; }
-  else if (p.kind === 'bottom') { const s = 1.36 * h / 250, x = -62 * s / 1.36 - (p.fit === 'Wide' || p.fit === 'Barrel' ? -14 : 0), e = { Slim: 146, Straight: 154, Wide: 172, Barrel: 168 }[p.fit] ?? 154, long = p.len === 'Long' ? 1 : 0.8, a = x + (p.fit === 'Barrel' ? 164 : 138) * s + 10, b = x + (134 + (e - 134) * long) * s + 6 + (p.type === 'Skirt' ? 8 : 0); art = `translate(${r1(x)} ${r1(-4 * s / 1.36)}) scale(${r1(s * 100) / 100})`; box = [[a, down(2, 0), 376 - a, high(2)], [b, down(2, 1), 376 - b, high(2)]]; }
+  else if (p.kind === 'bottom') { const s = 1.36 * h / 250, x = -62 * s / 1.36 - (p.fit === 'Wide' || p.fit === 'Barrel' ? -14 : 0), e = { Slim: 146, Straight: 154, Wide: 172, Barrel: 168 }[p.fit] ?? 154, long = p.len === 'Long' ? 1 : 0.8, a = x + (p.fit === 'Barrel' ? 164 : p.fit === 'Wide' ? 154 : 138) * s + 10, b = x + (134 + (e - 134) * long) * s + 6 + (p.type === 'Skirt' ? 8 : 0); art = `translate(${r1(x)} ${r1(-4 * s / 1.36)}) scale(${r1(s * 100) / 100})`; box = [[a, down(2, 0), 376 - a, high(2)], [b, down(2, 1), 376 - b, high(2)]]; }
   else if (p.kind === 'dress' && h > 380) { const rows = split(p.name, 2), hh = Math.min(h * 0.15, 84), y = 14 + rows.length * hh, s = Math.min((h - y - 6) / 214, 2); art = `translate(${r1(195 - 100 * s)} ${r1(y - 14 * s + 8)}) scale(${r1(s * 100) / 100})`; box = rows.map((_, i) => [14, 12 + i * hh, 362, hh - 8]); }
   else { const s = Math.min(1.42 * h / 304, 1.6), x = 390 - 151 * s, slv = p.sleeve === 'None' ? 40 : p.sleeve === 'Short' ? 14 : 10; art = `translate(${r1(x)} ${r1(14 * s / 1.42)}) scale(${r1(s * 100) / 100})`; const n = split(p.name).some((t) => t.length > 9) && split(p.name, 3).length > 2 ? 3 : 2, a = x + (p.sleeve === 'None' ? 52 : p.sleeve === 'Short' ? 18 : 23) * s - 14, b = x + slv * s - 16;
     box = n === 3 ? [0, 1, 2].map((i) => [14, down(3, i), (i ? b : a) - 2, high(3)]) : [[14, down(2, 0), a - 2, high(2)], [14, down(2, 1), b - 2, high(2)]]; }

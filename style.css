@@ -24,6 +24,7 @@ nav button{position:relative;padding:12px 8px;min-width:52px;text-align:center}n
 .big{height:54px;border-radius:27px;padding:0 20px;background:#fff;color:var(--ink);font-weight:700;text-align:center;flex:1}
 .big.dim{background:#333;color:#fff;font-weight:600}.big.on{background:#D6F78F;color:var(--ink)}
 .txt{min-height:48px;text-decoration:underline;text-underline-offset:6px;text-align:center}
+a.txt{display:inline-flex;align-items:center}a{color:inherit}
 .soft{font-weight:500}
 h2{font-size:23px;font-weight:700;line-height:1.2}
 h1{font-size:27px;font-weight:700;line-height:1.15}

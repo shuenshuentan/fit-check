@@ -7,7 +7,7 @@ const HUE = { Cobalt: 228, Teal: 183, Emerald: 160, Yellow: 45, Orange: 23, Rust
 const SOFT = ['Sky', 'Sage', 'Lilac', 'Burgundy'];
 
 export const KINDS = { top: 'Top', dress: 'Dress', bottom: 'Bottoms', shoe: 'Shoes' };
-export const TYPES = { top: ['T-shirt', 'Top', 'Shirt', 'Knit', 'Jacket', 'Denim jacket', 'Coat'], dress: ['Dress'], bottom: ['Trousers', 'Jeans', 'Skirt', 'Shorts'], shoe: ['Trainers', 'Flats', 'Boots', 'Heels', 'Sandals'] };
+export const TYPES = { top: ['T-shirt', 'Top', 'Shirt', 'Knit', 'Hoodie', 'Jacket', 'Denim jacket', 'Coat'], dress: ['Dress'], bottom: ['Trousers', 'Jeans', 'Skirt', 'Shorts'], shoe: ['Trainers', 'Flats', 'Boots', 'Heels', 'Sandals'] };
 // What a piece is for. A piece can have several. One with none counts as Everyday. To add another, add it here.
 export const USES = { day: 'Everyday', active: 'Active', work: 'Work' };
 export const usesOf = (p) => { const u = Object.keys(USES).filter((k) => p.use?.includes?.(k)); return u.length ? u : ['day']; };
@@ -27,7 +27,7 @@ export function defaults(kind, type) {
 }
 
 const isTop = (p) => (p.kind === 'top' || p.kind === 'dress');
-export const outer = (p) => ['Jacket', 'Denim jacket', 'Coat'].includes(p.type);
+export const outer = (p) => ['Hoodie', 'Jacket', 'Denim jacket', 'Coat'].includes(p.type);
 export const RULES = {
   vneck: { t: 'V, scoop and wrap necks', is: (p) => isTop(p) && !outer(p) && ['V', 'Scoop'].includes(p.neck), good: 'The open neck works well on you.', bad: 'The open neck is one you’re unsure about.' },
   highwaist: { t: 'High waists', is: (p) => p.kind === 'bottom' && p.waist === 'High', good: 'The high waist makes your legs look longer.', bad: 'Check you like where the waist sits.' },
@@ -146,22 +146,37 @@ export function pick(pieces, me, wears, day, skip = []) {
   return best;
 }
 
-// Pieces worth looking for. `rule` is the advice each one follows.
+// Pieces worth looking for. `rule` is the advice each one follows, and `buy` is real pieces at Uniqlo, checked in December 2026.
 const I = (id, name, kind, type, rule, why, tip, x) => ({ id, kind, type, name, rule, why, tip, pattern: 'Plain', ...defaults(kind, type), ...x });
 export const IDEAS = [
-  I('i-vknit', 'V neck knit', 'top', 'Knit', 'vneck', 'A V neck opens up your top half. Look for one that skims your bust, then falls straight.', 'It lies flat across the front, with no pulling.', { neck: 'V' }),
+  I('i-vknit', 'V neck knit', 'top', 'Knit', 'vneck', 'A V neck opens up your top half. Look for one that skims your bust, then falls straight.', 'It lies flat across the front, with no pulling.', { neck: 'V', hex: '#F9F6EF', use: ['day', 'work'],
+    buy: [{ name: 'Washable Knit V Neck Sweater', code: '486320', note: 'A relaxed fit you can wash at home, in off white, grey, black and brown.', find: 'V NECK SWEATER' }, { name: 'Fluffy Cashmere Relaxed V Neck Sweater', note: 'The warmer, softer one.', page: 'u0000000057006' }] }),
   I('i-widetrs', 'Wide trousers', 'bottom', 'Trousers', 'wideleg', 'Width below evens out your shoulders, and a high waist makes your legs look longer.', 'The hem nearly reaches the floor with your shoes on.', { fit: 'Wide', hex: '#26365C' }),
   I('i-shortjkt', 'Short jacket', 'top', 'Jacket', 'waistjacket', 'It ends at the waist, so it won’t swamp you. Pick soft shoulders with no padding.', 'It closes at the front, or looks good open.', { len: 'Waist', hex: '#4F78B0' }),
-  I('i-scoop', 'Scoop tee', 'top', 'T-shirt', 'vneck', 'A low round neck is the easy version of a V, and goes under everything.', 'The neck lies flat and the sleeves don’t pinch.', { neck: 'Scoop' }),
-  I('i-wrap', 'Wrap dress', 'dress', 'Dress', 'vneck', 'The wrap gives you a V neck and a waist in one piece.', 'It stays closed when you sit down.', { neck: 'V' }),
+  I('i-scoop', 'V neck tee', 'top', 'T-shirt', 'vneck', 'The same job as your crew necks, but it opens up your neckline. It also sits nicely under a jacket.', 'The V stops where you’re comfortable, even when you lean forward.', { neck: 'V', hex: '#26365C',
+    buy: [{ name: 'Slub Cotton V Neck T-Shirt', code: '485718', note: 'Light cotton that’s slightly see-through, with a deep V. It comes in navy, white, black, pink and more.', find: 'V NECK T-SHIRT' }] }),
+  I('i-wrap', 'V neck dress', 'dress', 'Dress', 'vneck', 'The V neck and gathered waist do all the work, so it’s an outfit in one piece.', 'The waist sits at your waist, not below it.', { neck: 'V', hex: '#C4152F', use: ['day', 'work'],
+    buy: [{ name: 'Linen Blend V Neck Dress', code: '483823', note: 'Short sleeves, in red or beige. It’s a warm weather one, so it may not be back until spring.', find: 'V NECK DRESS' }] }),
   I('i-highjean', 'Straight jeans', 'bottom', 'Jeans', 'highwaist', 'A high waist and a straight leg suit almost any top you tuck in.', 'You can sit down without them digging in.', { hex: '#4B73AE' }),
-  I('i-skirt', 'Swishy skirt', 'bottom', 'Skirt', 'highwaist', 'It sits high, then moves. It’s the quickest way to dress up a plain tee.', 'The hem lands at a slim part of your leg.', { fit: 'Wide', hex: '#0B7A55' }),
-  I('i-skimtop', 'Silky top', 'top', 'Top', 'skim', 'Soft fabric that skims looks smart without clinging.', 'It moves with you, and the seams sit on your shoulders.', { neck: 'V', sleeve: 'Short' }),
+  I('i-skirt', 'Satin skirt', 'bottom', 'Skirt', 'highwaist', 'Wear it at your waist and it moves as you walk. It’s the quickest way to dress up a plain tee.', 'The hem lands at a slim part of your leg.', { fit: 'Wide', len: 'Long', hex: '#26365C', use: ['day', 'work'],
+    buy: [{ name: 'Satin Long Skirt', code: '483045', note: 'A stretchy waist and a lining, in navy, dark brown, beige and light purple.', find: 'SATIN SKIRT' }] }),
+  I('i-skimtop', 'Silky blouse', 'top', 'Shirt', 'skim', 'Soft fabric that skims looks smart without clinging.', 'It moves with you, and the seams sit on your shoulders.', { use: ['day', 'work'],
+    buy: [{ name: 'Rayon Blouse', note: 'A soft shine with hidden buttons. It doesn’t crease easily and you can wash it at home.', page: 'u0000000056201' }] }),
   I('i-widetop', 'Wide neck knit', 'top', 'Knit', 'widetop', 'A wide neck brings the eye up to your shoulders and face.', 'It stays put when you lift your arms.', { neck: 'Scoop' }),
   I('i-fitted', 'Fitted top', 'top', 'Top', 'fitted', 'A close fit shows the shape you already have.', 'It’s smooth all the way round.', { neck: 'Scoop', fit: 'Close' }),
+  I('a-flare', 'Flare leggings', 'bottom', 'Trousers', 'wideleg', 'Stretchy and close at the top, then wider at the ankle, which evens out your shoulders.', 'They stay up when you squat, and the hem clears your shoes.', { fit: 'Wide', hex: '#2B2B2E', use: ['active'],
+    buy: [{ name: 'AIRism Soft Flare Leggings', note: 'The inside leg is about 73 to 76 cm, so check that against a pair you like.', page: 'u0000000053869' }] }),
+  I('a-bra', 'V neck bra top', 'top', 'Top', 'vneck', 'The V neck opens up your top half, and the built-in cups mean one less layer.', 'Jump on the spot. If it doesn’t feel held, wear a sports bra under it.', { neck: 'V', sleeve: 'None', fit: 'Close', hex: '#26365C', use: ['active'],
+    buy: [{ name: 'AIRism Active Sleeveless Bra Top', code: '464438', note: 'V at the front and scooped at the back, in navy, black, brown, purple and natural.', find: 'AIRISM ACTIVE BRA' }] }),
+  I('a-zip', 'Light zip hoodie', 'top', 'Hoodie', '', 'A thin layer for walks. It keeps the sun off your arms, and you can wear it open.', 'It zips up without pulling. It’s a slim cut, so try a size up too.', { fit: 'Close', hex: '#FBFBF9', use: ['active'],
+    buy: [{ name: 'Ultra Stretch AIRism UV Protection Full-Zip Hoodie', code: '483281', note: 'In white, black, light grey, dark brown, yellow and light blue.', find: 'AIRISM UV PROTECTION HOODIE' }] }),
+  I('a-shorts', 'Active shorts', 'bottom', 'Shorts', '', 'For hot days when long pants are too much. The slits at the sides let you move.', 'They don’t ride up when you walk fast.', { hex: '#4A4D55', use: ['active'],
+    buy: [{ name: 'Ultra Stretch Active Shorts', code: '483294', note: 'Quick to dry, with two side pockets and a zipped one, in dark grey, black, white and blue.', find: 'ULTRA STRETCH ACTIVE SHORTS' }] }),
 ];
+// The exact piece on Uniqlo Hong Kong's site, or a search there for ones like it.
+export const uniqlo = (b) => b.page ? `https://www.uniqlo.com.hk/en_GB/product-detail.html?productCode=${b.page}` : `https://m.uniqlo.com.hk/en_GB/search?description=${encodeURIComponent(b.find)}`;
 // What already does the job of an idea, going by shape and not by name: barrel jeans count as wide trousers.
-const legs = (p) => ['Trousers', 'Jeans'].includes(p.type) && p.len === 'Long', under = (p) => p.kind === 'top' && !outer(p), open = (p) => ['V', 'Scoop'].includes(p.neck);
+const legs = (p) => ['Trousers', 'Jeans'].includes(p.type) && p.len === 'Long', under = (p) => p.kind === 'top' && !outer(p), open = (p) => ['V', 'Scoop'].includes(p.neck), moves = (p) => usesOf(p).includes('active');
 const DOES = {
   'i-vknit': (p) => under(p) && p.neck === 'V' && p.sleeve === 'Long',
   'i-widetrs': (p) => legs(p) && ['Wide', 'Barrel'].includes(p.fit),
@@ -173,10 +188,14 @@ const DOES = {
   'i-skimtop': (p) => ['Top', 'Shirt'].includes(p.type) && p.fit === 'Skims',
   'i-widetop': (p) => under(p) && p.neck === 'Scoop' && p.sleeve === 'Long',
   'i-fitted': (p) => under(p) && p.fit === 'Close',
+  'a-flare': (p) => legs(p) && moves(p) && ['Wide', 'Slim'].includes(p.fit),
+  'a-bra': (p) => under(p) && moves(p) && open(p) && p.sleeve === 'None',
+  'a-zip': (p) => outer(p) && moves(p),
+  'a-shorts': (p) => p.type === 'Shorts' && moves(p),
 };
-export function ideas(me, pieces, no, list) {
+export function ideas(me, pieces, no, list, mode = '') {
   const yes = lists(me).yes, near = palette(me), mine = pieces.filter((p) => !p.sample || pieces.every((q) => q.sample));
-  return IDEAS.filter((i) => (!me.shape || yes.includes(i.rule)) && !no.includes(i.id) && !list.includes(i.id) && !mine.some(DOES[i.id]))
+  return IDEAS.filter((i) => (!mode || usesOf(i).includes(mode)) && (!me.shape || !i.rule || yes.includes(i.rule)) && !no.includes(i.id) && !list.includes(i.id) && !mine.some(DOES[i.id]))
     .map((i, n) => ({ ...i, hex: i.hex || (near.length ? near[(n + 0) % Math.min(near.length, 4)][1] : ['#9C2A52', '#17757A', '#2747C7'][n % 3]) }));
 }
 // Up to three pieces already in the closet that would go with an idea.
