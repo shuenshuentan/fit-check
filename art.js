@@ -49,6 +49,13 @@ export function word(text, w, h, fill, seed = 1, label = text) {
   return `<svg class="word" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">${ink(line(clean(text), 3, 3, w - 6, h - 6, seed), fill, 1.6)}</svg>`;
 }
 
+// The wobbly yellow and orange checks from the app's icon, as a background.
+export function checks(cols, rows, size = 26) {
+  const at = (x, y) => { const n = hash(`check${x},${y}`); return [r1(x * size + (n % 9) - 4), r1(y * size + ((n >> 4) % 9) - 4)].join(' '); }; let d = '';
+  for (let y = 0; y < rows; y++) for (let x = y % 2; x < cols; x += 2) d += `M${at(x, y)}L${at(x + 1, y)} ${at(x + 1, y + 1)} ${at(x, y + 1)}Z`;
+  return `<svg class="checks" viewBox="6 6 ${cols * size - 12} ${rows * size - 12}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0H999V999H0Z" fill="#FFD25E"/><path d="${d}" fill="#F0693E" stroke="#F0693E" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+
 // ---------- clothes. Each is drawn in a box 200 wide and 214 tall.
 const P = (d, f) => `<path d="${d}" fill="${f}"/>`;
 const L = (d, s, w = 2.5) => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}"/>`;

@@ -1,10 +1,10 @@
 // Fit Check. Everything is saved on this phone, under KEY, or by cloud.js when opened on claude.ai. Old data must keep opening after every update.
-import { band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
+import { checks, band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, RULES, SHAPES, lists, shapeName, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
 
-const VERSION = 9; // the same number as in sw.js
+const VERSION = 10; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -57,7 +57,7 @@ function todayPage() {
   };
   const worn = whole(o) && wornToday(o), m = whole(o) ? mood(list(o)).k : '', text = worn ? 'Looking good' : SAYS[m] || 'Nearly there';
   return `${modes()}<div class="bands">${slot('top', 0)}${slot('bottom', 1)}${slot('shoe', 2)}</div>
-  <div class="verdict"><button class="why" data-a="why" ${whole(o) ? '' : 'disabled'} aria-label="${text}. See why">${word(text, 236, 56, '#fff', 2)}${whole(o) ? '<span>See why</span>' : ''}</button>${whole(o) ? `<div class="do"><button class="big dim" data-a="another">Pick for me</button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
+  <div class="verdict"><button class="why" data-a="why" ${whole(o) ? '' : 'disabled'} aria-label="${text}. See why">${word(text, 236, 56, '#fff', 2)}${whole(o) ? '<span>See why</span>' : ''}</button>${whole(o) ? `<div class="do"><button class="big check" data-a="another" aria-label="Pick for me">${checks(12, 4, 17)}<b>Pick for me</b></button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
 }
 function whySheet() {
   const o = wearing(), ps = list(o), m = mood(ps), good = [], tweak = []; ps.forEach((p) => { const c = check(p, st.me); good.push(...c.good); tweak.push(...c.tweak); });
