@@ -22,6 +22,7 @@ const fake = () => { // kept in sessionStorage so that it survives a reload
   await g.click('nav >> text=Closet'); await g.evaluate(() => window.remote('p-new1', { id: 'new1', kind: 'top', type: 'T-shirt', hex: '#cc2430', pat: 'Plain', name: 'Red tee', at: '2026-12-23' })); ok(await g.isVisible('[aria-label="Red tee"]'), 'a piece Claude adds shows up');
   await g.click('[aria-label="Red tee"]'); await g.evaluate(() => { window.fail = 1; }); await g.click('text=I feel great'); await g.waitForSelector('text=keep trying'); await g.waitForTimeout(3600); ok((await S())['p-new1'].feel === 2, 'a failed save is tried again');
   await g.click('[data-a=remove]'); await rest(); ok(!(await S())['p-new1'], 'removing removes it'); await g.click('nav >> text=Me'); await g.click('.bar >> text=More'); ok(await g.isVisible('text=only you can see them'), 'says where clothes are kept');
+  await g.evaluate(() => { sessionStorage.store = JSON.stringify({ 'p-new2': { id: 'new2', kind: 'top', type: 'Denim jacket', hex: '#3f5f8f', len: 'Waist', fit: 'Loose', name: 'Jean jacket', at: '2026-12-23' } }); }); await g.reload(); await g.waitForSelector('[aria-label^="Jean jacket"]'); await rest(); s = await S(); ok(s.main?.started && s['p-new2'], 'a closet Claude fills before the first visit opens straight away');
   ok(!(await g.evaluate(() => localStorage.length)), 'nothing left on the device');
   await b.close(); srv.close(); console.log(bad.length ? '\nPROBLEMS\n' + bad.join('\n') : '\nall good'); process.exit(bad.length ? 1 : 0);
 })();
