@@ -1,5 +1,7 @@
 @font-face{font-family:Archivo;src:url('fonts/archivo.woff2') format('woff2');font-weight:400 700;font-display:swap}
 :root{color-scheme:light;--ink:#141414;--top:env(safe-area-inset-top);--low:env(safe-area-inset-bottom)}
+/* From the Home Screen, iOS blurs about 35px of the page below the status bar and offers no way to turn that off, so everything starts lower. */
+.home{--top:calc(env(safe-area-inset-top) + min(env(safe-area-inset-top),28px))}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--ink)}
 body{font:600 19px/1.3 Archivo,system-ui,sans-serif;color:var(--ink);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
@@ -69,6 +71,7 @@ label.pill:focus-within{outline:3px solid #132C91;outline-offset:2px}
 .with div>div{height:92px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 /* sheets */
 .sheet{position:absolute;inset:0;z-index:5;background:var(--ink);color:#fff;display:flex;flex-direction:column;padding-top:var(--top);animation:up .22s ease-out}
+.home .sheet{padding-top:calc(var(--top) + 8px)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheet .band{width:100%;height:auto;flex:none}
 .sheet .fig{display:flex;justify-content:space-around;align-items:center;padding:16px;flex:none}

@@ -15,6 +15,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const byId = (id) => st.pieces.find((p) => p.id === id);
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('home'); // opened from the Home Screen
 let sayTimer, undo;
 function say(text, back) { undo = back; $('#say').innerHTML = `<div style="${back ? '' : 'padding-right:22px'}"><span>${esc(text)}</span>${back ? '<button data-a="undo">Undo</button>' : ''}</div>`; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('#say').innerHTML = ''; }, back ? 6000 : 3500); }
 const snap = () => { const was = JSON.stringify(st); return () => { st = tidy(JSON.parse(was)); save(); draw(); }; };
