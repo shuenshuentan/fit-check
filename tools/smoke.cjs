@@ -22,6 +22,16 @@ const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/
     await g.click('nav >> text=Closet'); await shot(g, '11-closet'); await tidy(g, 'Closet'); await g.click('.bar >> text=Sets'); await shot(g, '12-sets'); await g.click('.bar >> text=Sets'); await g.click('[aria-label="Olive knit"]'); await g.click('text=I feel great'); await shot(g, '13-piece'); ok((await S(g)).pieces[1].feel === 2, 'feeling is saved'); await g.click('[data-a=remove]'); ok((await S(g)).pieces.length === 10, 'a piece can go'); await g.click('#say >> text=Undo'); ok((await S(g)).pieces.length === 11, 'and come back');
     await g.click('[data-a=nosample]'); ok((await S(g)).pieces.length === 1 && !(await S(g)).sets.length, 'samples go, mine stay');
   };
+  const kinds = async () => {
+    const g = await phone(); await g.click('text=sample clothes'); ok(!(await g.locator('.modes').count()), 'no switch while everything is Everyday');
+    const mark = async (n) => { await g.click(`[aria-label="${n}"]`); await g.click('.sheet >> text=Active'); await g.click('.sheet >> text=Back'); };
+    await g.click('nav >> text=Closet'); await mark('Stripy tee'); await mark('Black jeans'); await mark('Red trainers'); ok((await S(g)).pieces[2].use.join() === 'day,active', 'a piece can be for two things');
+    await g.click('[aria-label="Red trainers"]'); await g.click('.sheet >> text=Everyday'); await g.click('.sheet .blue >> text=Active'); ok((await S(g)).pieces[8].use.join() === 'active', 'but always for one'); await g.click('.sheet >> text=Back');
+    await g.click('.modes >> text=Active'); await shot(g, '40-active-closet'); ok(await g.locator('.grid [data-a=open]').count() === 3, 'the closet shows just those'); await tidy(g, 'Active closet');
+    await g.click('nav >> text=Today'); await shot(g, '41-active'); await tidy(g, 'Active today'); const s = (await S(g)).on; ok([s.top, s.bottom, s.shoe].join() === 's3,s7,s9', 'and Today only uses them'); await g.click('.modes >> text=Everyday'); ok(!(await g.locator('[aria-label^="Red trainers"]').count()), 'Everyday leaves out the active shoes');
+    await g.click('nav >> text=Closet'); await g.click('.bar >> text=Add'); await g.click('.sheet >> text=Work'); await g.click('.sheet .yellow >> text=Everyday'); await shot(g, '42-add-work'); await g.click('[data-a=savepiece]'); ok(await g.isVisible('.modes >> text=Work') && !(await S(g)).mode, 'Work turns up once something is for work');
+    await g.setViewportSize({ width: 320, height: 568 }); await g.click('nav >> text=Today'); await shot(g, '43-small'); await tidy(g, 'All four at 320');
+  };
   const mine = async () => {
     const g = await phone(375, 667); await g.click('text=my clothes'); await shot(g, '20-add'); await tidy(g, 'Add');
     const png = await g.evaluate(() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 1600; const x = c.getContext('2d'); x.fillStyle = '#eee'; x.fillRect(0, 0, 1200, 1600); x.fillStyle = '#cc2430'; x.fillRect(250, 300, 700, 1000); return c.toDataURL('image/png').split(',')[1]; });
@@ -35,6 +45,6 @@ const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/
     await g.click('nav >> text=Me'); await g.setInputFiles('#import', { name: 'c.json', mimeType: 'application/json', buffer: Buffer.from('{"pieces":[{"kind":"top","type":"Nope","hex":"x"},null]}') }); await g.clock.runFor(200); ok((await S(g)).pieces.length === 0, 'a damaged copy can’t break it'); await g.click('text=Undo'); ok((await S(g)).pieces.length === 3, 'and can be undone');
   };
   const sizes = async () => { for (const [w, h] of [[320, 568], [430, 932], [820, 1180]]) { const g = await phone(w, h); await g.click('text=sample clothes'); await shot(g, `30-${w}`); await tidy(g, `Today at ${w}`); await g.click('nav >> text=Closet'); await g.click('.bar >> text=Add'); await tidy(g, `Add at ${w}`); await shot(g, `31-${w}`); } };
-  const res = await Promise.allSettled([samples(), mine(), sizes()]); res.forEach((r) => r.reason && bad.push(r.reason.message));
+  const res = await Promise.allSettled([samples(), kinds(), mine(), sizes()]); res.forEach((r) => r.reason && bad.push(r.reason.message));
   await b.close(); srv.close(); console.log(bad.length ? '\nPROBLEMS\n' + bad.join('\n') : '\nall good'); process.exit(bad.length ? 1 : 0);
 })();

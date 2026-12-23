@@ -8,6 +8,9 @@ const SOFT = ['Sky', 'Sage', 'Lilac', 'Burgundy'];
 
 export const KINDS = { top: 'Top', dress: 'Dress', bottom: 'Bottoms', shoe: 'Shoes' };
 export const TYPES = { top: ['T-shirt', 'Top', 'Shirt', 'Knit', 'Jacket', 'Denim jacket', 'Coat'], dress: ['Dress'], bottom: ['Trousers', 'Jeans', 'Skirt', 'Shorts'], shoe: ['Trainers', 'Flats', 'Boots', 'Heels', 'Sandals'] };
+// What a piece is for. A piece can have several. One with none counts as Everyday. To add another, add it here.
+export const USES = { day: 'Everyday', active: 'Active', work: 'Work' };
+export const usesOf = (p) => { const u = Object.keys(USES).filter((k) => p.use?.includes?.(k)); return u.length ? u : ['day']; };
 export const PATTERNS = ['Plain', 'Stripes', 'Checks', 'Spots', 'Floral'];
 // Which questions make sense for a piece: [field, label, answers]
 export function asks(p) {
@@ -151,6 +154,7 @@ export function readClothes(text) {
     for (const [k, , opts] of asks(p)) p[k] = opts.find((o) => low(o) === low(x[k])) || p[k];
     p.name = String(x.name || nearest(p.hex)[0] + ' ' + type).replace(/[<>]/g, '').slice(0, 28);
     if ([0, 1, 2].includes(x.feel)) p.feel = x.feel;
+    p.use = usesOf({ use: Object.keys(USES).filter((k) => [].concat(x.for ?? []).some((u) => low(u) === low(USES[k]))) });
     return [p];
   });
 }

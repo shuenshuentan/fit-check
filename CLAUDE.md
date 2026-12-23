@@ -6,5 +6,6 @@
 - Advice is a starting point. How someone feels in a piece always counts for more than a rule. Never write anything unkind about a body.
 - Saved data must survive every update: keep the `fit-check-v1` key and the shapes in `fresh()`.
 - Clothes can be added in bulk with Me → More → Paste. `readClothes` in `rules.js` says what it understands.
+- `USES` in `rules.js` lists what clothes are for. A piece's `use` holds one or more. The row to switch between them only shows once two are in use.
 - Bump `VERSION` in `sw.js`, and run all three tests (`tools/`) before shipping.
 - On claude.ai, `cloud.js` keeps the closet in the person's private storage: `p-<id>` per piece, `w-<month>` for outfits worn, `main` for the rest. Never write before the first confirmed read.

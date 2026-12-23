@@ -1,10 +1,10 @@
 // Fit Check. Everything is saved on this phone, under KEY, or by cloud.js when opened on claude.ai. Old data must keep opening after every update.
 import { band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
-import { COLOURS, nearest, KINDS, TYPES, PATTERNS, asks, defaults, RULES, SHAPES, lists, shapeName, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
+import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, RULES, SHAPES, lists, shapeName, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
 
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
-const fresh = () => ({ v: 1, started: false, pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
+const fresh = () => ({ v: 1, started: false, mode: '', pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
 let st; try { st = tidy(JSON.parse(localStorage.getItem(KEY)) || {}); } catch { st = fresh(); }
 let ui = { page: 'today', tab: 'shape', view: 'clothes', sheet: null, slide: {}, idea: 0, form: null }, saveBroken = false;
@@ -19,7 +19,17 @@ function say(text, back) { undo = back; $('#say').innerHTML = `<div style="${bac
 const snap = () => { const was = JSON.stringify(st); return () => { st = tidy(JSON.parse(was)); save(); draw(); }; };
 
 // ---------- today
-const row = (k) => st.pieces.filter((p) => k === 'top' ? p.kind === 'top' || p.kind === 'dress' : p.kind === k);
+// The part of the closet being used: everything, or just the pieces for one thing.
+const inUse = () => Object.keys(USES).filter((u) => st.pieces.some((p) => usesOf(p).includes(u)));
+const mode = () => { const u = inUse(); return u.length > 1 && u.includes(st.mode) ? st.mode : ''; };
+const now = () => { const m = mode(); return m ? st.pieces.filter((p) => usesOf(p).includes(m)) : st.pieces; };
+function modes() {
+  const u = inUse(), m = mode(); if (u.length < 2) return '';
+  return `<div class="modes" role="group" aria-label="Show clothes for">${[['', 'All'], ...u.map((k) => [k, USES[k]])].map(([k, t]) => `<button class="pill ${m === k ? '' : 'dim'}" data-a="mode" data-v="${k}" aria-pressed="${m === k}">${t}</button>`).join('')}</div>`;
+}
+const uses = (p, a) => `<div class="opts" role="group" aria-label="Wear it for">${Object.entries(USES).map(([k, t]) => `<button data-a="${a}" data-v="${k}" aria-pressed="${usesOf(p).includes(k)}">${t}</button>`).join('')}</div>`;
+function toggleUse(p, k) { const u = usesOf(p), next = u.includes(k) ? u.filter((x) => x !== k) : Object.keys(USES).filter((x) => x === k || u.includes(x)); if (!next.length) { say('Pick another one first.'); return; } p.use = next; }
+const row = (k) => now().filter((p) => k === 'top' ? p.kind === 'top' || p.kind === 'dress' : p.kind === k);
 function wearing() {
   const top = row('top').find((p) => p.id === st.on.top) || row('top')[0], bottom = row('bottom').find((p) => p.id === st.on.bottom) || row('bottom')[0], shoe = row('shoe').find((p) => p.id === st.on.shoe) || row('shoe')[0];
   return { top, bottom: top?.kind === 'dress' ? undefined : bottom, shoe };
@@ -29,11 +39,11 @@ const whole = (o) => !!(o.top && o.shoe && (o.bottom || o.top.kind === 'dress'))
 function setOn(o) { for (const p of o) st.on[p.kind === 'dress' ? 'top' : p.kind] = p.id; }
 function newDay() {
   if (st.on.day === today() || !st.pieces.length) return;
-  const o = pick(st.pieces, st.me, st.wears, today()); if (o) setOn(o); st.on.day = today(); save();
+  const o = pick(now(), st.me, st.wears, today()); if (o) setOn(o); st.on.day = today(); save();
 }
 const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 const wornToday = (o) => st.wears.find((w) => w.day === today() && same(w.ids, list(o).map((p) => p.id)));
-function size() { const m = $('#app'), w = Math.min(m.clientWidth || 390, 520), h = m.clientHeight || 844, safe = parseFloat(getComputedStyle(m).paddingTop) || 0, n = $('nav')?.offsetHeight || 62; return (h - safe - n - 74) * 390 / w; }
+function size() { const m = $('#app'), w = Math.min(m.clientWidth || 390, 520), h = m.clientHeight || 844, safe = parseFloat(getComputedStyle(m).paddingTop) || 0, n = $('nav')?.offsetHeight || 62; return (h - safe - n - 74 - (inUse().length > 1 ? 62 : 0)) * 390 / w; }
 function todayPage() {
   const o = wearing(), H = Math.max(360, size()), dress = o.top?.kind === 'dress', hs = dress ? { top: H * 0.787, shoe: H * 0.213 } : { top: H * 0.432, bottom: H * 0.355, shoe: H * 0.213 };
   const have = list(o), g = grounds(have), ground = Object.fromEntries(have.map((p, i) => [p.id, g[i]])), spare = GROUND.filter((x) => !g.some((y) => y[2] === x[2]));
@@ -43,7 +53,7 @@ function todayPage() {
     return `<button class="slot ${sl}" style="flex:${hs[k]};background:${ground[p.id][0]}" data-slot="${k}" aria-label="${esc(p.name)}. ${n > 1 ? 'Tap or swipe to change' : 'The only one so far'}">${band(p, hs[k], ground[p.id])}</button>`;
   };
   const worn = whole(o) && wornToday(o), m = whole(o) ? mood(list(o)).k : '', text = worn ? 'Looking good' : { calm: 'Very calm', good: 'Good match', loud: 'Bit loud' }[m] || 'Nearly there';
-  return `<div class="bands">${slot('top', 0)}${slot('bottom', 1)}${slot('shoe', 2)}</div>
+  return `${modes()}<div class="bands">${slot('top', 0)}${slot('bottom', 1)}${slot('shoe', 2)}</div>
   <div class="verdict"><button class="why" data-a="why" ${whole(o) ? '' : 'disabled'} aria-label="${text}. See why">${word(text, 236, 56, '#fff', 2)}</button>${whole(o) ? `<button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button>` : ''}</div>`;
 }
 function whySheet() {
@@ -75,12 +85,13 @@ function closetPage() {
     }
     html += '</div>';
   }
-  return `<div class="bar">${word('Closet', 178, 56, '#fff', 0)}<div class="r"><button class="pill ${sets ? '' : 'dim'}" data-a="view" aria-pressed="${sets}">Sets</button><button class="pill" data-a="add" data-v="top">Add</button></div></div><div class="scroll">${html}</div>`;
+  return `<div class="bar">${word('Closet', 178, 56, '#fff', 0)}<div class="r"><button class="pill ${sets ? '' : 'dim'}" data-a="view" aria-pressed="${sets}">Sets</button><button class="pill" data-a="add" data-v="top">Add</button></div></div>${sets ? '' : modes()}<div class="scroll">${html}</div>`;
 }
 function pieceSheet(id) {
   const p = byId(id), n = st.wears.filter((w) => w.ids.includes(id)).length, c = check(p, st.me);
   return `<div class="scroll">${band(p, 304, grounds([p])[0])}<div class="b ink"><h1>How do you feel in it?</h1><p class="soft">Your answer counts for more than any style rule.</p>
   ${[[2, 'I feel great in it'], [1, 'It’s fine'], [0, 'I rarely feel good in it']].map(([v, t]) => `<button class="big dim ${p.feel === v ? 'on' : ''}" style="flex:none;text-align:left" data-a="feel" data-v="${v}" aria-pressed="${p.feel === v}">${t}</button>`).join('')}</div>
+  <div class="b blue"><h2>Wear it for</h2>${uses(p, 'use')}</div>
   ${c.good.length || c.tweak.length ? `<div class="b ${c.tweak.length ? 'yellow' : 'green'}">${[...c.good, ...c.tweak].map((t) => `<p class="soft">${esc(t)}</p>`).join('')}</div>` : ''}
   ${p.photo ? `<img src="${p.photo}" alt="Your photo of it" style="width:100%;max-height:340px;object-fit:cover">` : ''}
   <div class="b ink"><p class="soft">${n ? `Worn ${n === 1 ? 'once' : n + ' times'}.` : 'Not worn yet.'}</p><button class="txt" data-a="remove" data-v="${id}">Remove from closet</button></div></div>
@@ -89,7 +100,7 @@ function pieceSheet(id) {
 
 // ---------- add or edit
 function startForm(k, p) {
-  const type = TYPES[k][0], f = p ? { ...p } : { id: uid(), kind: k, type, hex: { top: '#0B7A55', dress: '#9C2A52', bottom: '#26365C', shoe: '#FBFBF9' }[k], pattern: 'Plain', ...defaults(k, type), ...(k === 'top' ? { neck: 'V' } : {}) };
+  const type = TYPES[k][0], f = p ? { ...p } : { id: uid(), kind: k, type, hex: { top: '#0B7A55', dress: '#9C2A52', bottom: '#26365C', shoe: '#FBFBF9' }[k], pattern: 'Plain', use: [mode() || 'day'], ...defaults(k, type), ...(k === 'top' ? { neck: 'V' } : {}) };
   ui.form = { p: f, edit: !!p, named: !!p }; ui.sheet = 'form';
 }
 const autoName = (p) => `${nearest(p.hex)[0]} ${p.type === 'Trousers' || p.type === 'Jeans' ? p.type : p.type === 'T-shirt' ? 'tee' : p.type.toLowerCase()}`.replace(/ (\w)/, (_, c) => ' ' + c.toLowerCase());
@@ -109,6 +120,7 @@ function formSheet() {
   <h2>Colour</h2><div class="dots">${COLOURS.map((c) => `<button data-a="f" data-k="hex" data-v="${c[1]}" aria-label="${c[0]}" aria-pressed="${c[0] === near[0]}" style="background:${c[1]}"></button>`).join('')}</div>
   <h2>Pattern</h2>${opts('pattern', PATTERNS, p.pattern)}</div>
   ${asks(p).length ? `<div class="b teal"><h2>How does it fit?</h2>${asks(p).map(([k, l, o]) => `<div class="ask"><span>${l}</span>${opts(k, o, p[k])}</div>`).join('')}</div>` : ''}
+  <div class="b yellow"><h2>Wear it for</h2>${uses(p, 'fuse')}</div>
   <div id="adv">${advice()}</div>
   <div class="b purple fill"><label for="nm"><h2>Name</h2></label><input type="text" id="nm" maxlength="28" autocomplete="off" placeholder="${esc(autoName(p))}" value="${named ? esc(p.name) : ''}"></div></div>
   <div class="go"><button class="big dim" style="flex:none" data-a="close">Cancel</button><button class="big" data-a="savepiece">${edit ? 'Save' : 'Save to closet'}</button></div>`;
@@ -207,9 +219,16 @@ const DO = {
   nosample() { const back = snap(), gone = new Set(st.pieces.filter((p) => p.sample).map((p) => p.id)); drop(gone); save(); draw(); say('Sample clothes removed.', back); },
   why() { ui.sheet = 'why'; draw(); },
   wear() { const o = wearing(), w = wornToday(o); if (w) st.wears = st.wears.filter((x) => x !== w); else { st.wears = [...st.wears.filter((x) => x.day !== today()), { id: uid(), day: today(), ids: list(o).map((p) => p.id) }].slice(-800); navigator.storage?.persist?.(); } st.on.day = today(); save(); draw(); },
-  another() { skip.push(outfitKey(list(wearing()))); if (skip.length > 12) skip.shift(); const o = pick(st.pieces, st.me, st.wears, today(), skip); if (!o) { skip.length = 0; say('That’s the only outfit so far.'); return; } setOn(o); st.on.day = today(); save(); draw(); },
+  another() { skip.push(outfitKey(list(wearing()))); if (skip.length > 12) skip.shift(); const o = pick(now(), st.me, st.wears, today(), skip); if (!o) { skip.length = 0; say('That’s the only outfit so far.'); return; } setOn(o); st.on.day = today(); save(); draw(); },
   set() { const ids = list(wearing()).map((p) => p.id), i = st.sets.findIndex((s) => same(s, ids)); if (i >= 0) st.sets.splice(i, 1); else st.sets.unshift(ids); save(); draw(); say(i >= 0 ? 'Removed from your sets.' : 'Kept. It’s in Closet, under Sets.'); },
-  useset(v) { setOn(st.sets[v].map(byId)); st.on.day = today(); ui.page = 'today'; save(); draw(); },
+  mode(v) {
+    st.mode = v; const m = mode(), o = list(wearing()), full = whole(wearing());
+    if (m && !(full && ['top', 'bottom', 'shoe'].every((k) => !st.on[k] || o.some((p) => p.id === st.on[k])))) { const best = pick(now(), st.me, st.wears, today()); if (best) setOn(best); st.on.day = today(); }
+    save(); draw();
+  },
+  use(k) { toggleUse(byId(ui.sheet), k); save(); draw(); },
+  fuse(k) { toggleUse(ui.form.p, k); draw(); },
+  useset(v) { const s = st.sets[v].map(byId); if (mode() && !s.every((p) => usesOf(p).includes(mode()))) st.mode = ''; setOn(s); st.on.day = today(); ui.page = 'today'; save(); draw(); },
   view() { ui.view = ui.view === 'sets' ? 'clothes' : 'sets'; draw(); },
   open(v) { ui.sheet = v; draw(); },
   add(v) { startForm(v); draw(); },
@@ -224,7 +243,7 @@ const DO = {
   savepiece() {
     const { p, edit } = ui.form; p.name = formName(); if (!edit) p.at = today(); delete p.sample; delete p.hex2;
     const i = st.pieces.findIndex((x) => x.id === p.id); if (i >= 0) st.pieces[i] = p; else { st.pieces.push(p); st.on[p.kind === 'dress' ? 'top' : p.kind] = p.id; st.on.day = today(); if (ui.form.from) st.ideas.list = st.ideas.list.filter((x) => x !== ui.form.from); }
-    ui.sheet = edit ? p.id : null; ui.form = null; save(); draw(); say(edit ? 'Saved.' : `${p.name} is in your closet.`);
+    ui.sheet = edit ? p.id : null; if (!edit && mode() && !usesOf(p).includes(mode())) st.mode = ''; ui.form = null; save(); draw(); say(edit ? 'Saved.' : `${p.name} is in your closet.`);
   },
   ideano(v) { const back = snap(); st.ideas.no.push(v); save(); draw(); say('Skipped.', back); },
   ideayes(v) { st.ideas.list.push(v); save(); draw(); say('It’s on your list.'); },
@@ -268,7 +287,7 @@ document.addEventListener('change', async (e) => {
   if (e.target.id === 'import') { try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.pieces)) throw 0; const back = snap(); st = tidy({ ...d, started: true, pieces: cleanPieces(d.pieces) }); save(); ui.page = 'closet'; draw(); say('Your copy is back.', back); } catch { say('That isn’t a Fit Check copy.'); } }
 });
 // Only keep what the app understands, so a damaged copy can't break it.
-function cleanPieces(a) { return a.filter((p) => p && typeof p === 'object' && KINDS[p.kind] && TYPES[p.kind].includes(p.type) && /^#[0-9a-f]{6}$/i.test(p.hex)).map(({ hex2, ...p }) => ({ ...p, id: /^[\w-]+$/.test(p.id) ? p.id : uid(), name: String(p.name || autoName(p)).slice(0, 28), photo: /^data:image\/jpeg;base64,[\w+/=]+$/.test(p.photo) ? p.photo : undefined })); }
+function cleanPieces(a) { return a.filter((p) => p && typeof p === 'object' && KINDS[p.kind] && TYPES[p.kind].includes(p.type) && /^#[0-9a-f]{6}$/i.test(p.hex)).map(({ hex2, ...p }) => ({ ...p, id: /^[\w-]+$/.test(p.id) ? p.id : uid(), name: String(p.name || autoName(p)).slice(0, 28), use: usesOf(p), photo: /^data:image\/jpeg;base64,[\w+/=]+$/.test(p.photo) ? p.photo : undefined })); }
 
 let wide = innerWidth, tall = innerHeight;
 addEventListener('resize', () => { if (document.activeElement?.matches('input,textarea') || (innerWidth === wide && innerHeight === tall)) return; wide = innerWidth; tall = innerHeight; draw(); });
