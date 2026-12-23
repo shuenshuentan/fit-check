@@ -2,8 +2,8 @@
 
 A phone app for getting dressed. Add your clothes, swipe each band to try outfits, and see what goes with what.
 
-- **Today:** a top, bottoms and shoes, or a dress. Swipe or tap a band to change it. **Pick for me** chooses an outfit, and a different one each time you tap it. **See why** explains the match.
-- **Closet:** every piece, painted. Tap one to say how you feel in it. Outfits you keep are under *Sets*.
+- **Today:** a top, bottoms and shoes, or a dress. Swipe or tap a band to change it. **Pick for me** chooses an outfit, and a different one each time you tap it. **+ Jacket** adds a jacket over the top for colder days. **See why** explains the match.
+- **Closet:** every piece, painted. Tap one to say what you wear it for. Outfits you keep are under *Sets*.
 - **Ideas:** pieces worth looking for, why they could suit you, and what they'd go with.
 - **Me:** your colours, and a way to save a copy of everything.
 

@@ -35,8 +35,9 @@ h1{font-size:27px;font-weight:700;line-height:1.15}
 .slot.l .band{animation:l .3s ease-out}.slot.r .band{animation:r .3s ease-out}
 @keyframes l{from{transform:translateX(70px)}}@keyframes r{from{transform:translateX(-70px)}}
 .verdict{height:134px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 16px}
-.verdict .why{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff}.why b{font-size:clamp(28px,9vw,36px);font-weight:700;line-height:1;letter-spacing:-.01em;white-space:nowrap}
-.verdict span{flex:none;text-decoration:underline;text-underline-offset:6px;white-space:nowrap}
+.verdict .top{height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.why{height:54px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:3px;color:#fff}.why b{font-size:25px;font-weight:700;line-height:1;white-space:nowrap}.pill.on{background:#D6F78F}
+.why span{line-height:1.2;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
 .do{display:flex;gap:10px}.do .big{height:66px;flex:1 1 0;padding:0;border-radius:33px}
 .do .check{position:relative;overflow:hidden;flex:2.2 1 0;display:flex;align-items:center;justify-content:center;padding:0 19px}
 .check .checks{position:absolute;inset:0;width:100%;height:100%}.check .word{position:relative;width:100%;height:auto;max-width:236px}

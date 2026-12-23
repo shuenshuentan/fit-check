@@ -26,7 +26,8 @@ export function defaults(kind, type) {
   return { ...d, ...({ 'T-shirt': { sleeve: 'Short' }, Shirt: { neck: 'Collar' }, Shorts: { len: 'Short' }, Skirt: { len: 'Midi' }, Coat: { len: 'Long' }, 'Denim jacket': { len: 'Waist' } }[type] || {}) };
 }
 
-const isTop = (p) => (p.kind === 'top' || p.kind === 'dress'), outer = (p) => ['Jacket', 'Denim jacket', 'Coat'].includes(p.type);
+const isTop = (p) => (p.kind === 'top' || p.kind === 'dress');
+export const outer = (p) => ['Jacket', 'Denim jacket', 'Coat'].includes(p.type);
 export const RULES = {
   vneck: { t: 'V, scoop and wrap necks', is: (p) => isTop(p) && !outer(p) && ['V', 'Scoop'].includes(p.neck), good: 'The open neck works well on you.', bad: 'The open neck is one you’re unsure about.' },
   highwaist: { t: 'High waists', is: (p) => p.kind === 'bottom' && p.waist === 'High', good: 'The high waist makes your legs look longer.', bad: 'Check you like where the waist sits.' },
@@ -82,7 +83,7 @@ export function check(p, me) {
 const warmth = (h) => { const n = parseInt(h.slice(1), 16), d = (n >> 16) - (n & 255); return d > 18 ? 1 : d < -18 ? -1 : 0; };
 const isDenim = (p) => (p.type === 'Jeans' || p.type === 'Denim jacket') && warmth(p.hex) < 0;
 function quiet(pieces) {
-  const top = pieces.find((p) => p.kind === 'top'), low = pieces.find((p) => p.kind === 'bottom'), shoe = pieces.find((p) => p.kind === 'shoe'), more = [];
+  const tops = pieces.filter((p) => p.kind === 'top'), top = tops.find((p) => !outer(p)) || tops[0], layer = tops.find((p) => p !== top && outer(p)), low = pieces.find((p) => p.kind === 'bottom'), shoe = pieces.find((p) => p.kind === 'shoe'), more = [];
   if (!top || !low) return { k: 'calm', v: 0, why: 'Quiet colours that all get on. Easy to wear.', more };
   const far = dist(top.hex, low.hex), step = Math.abs(lum(top.hex) - lum(low.hex)), warm = warmth(top.hex) * warmth(low.hex), roomy = ['Wide', 'Barrel'].includes(low.fit); let v = 0, k, why;
   if (isDenim(top) && isDenim(low)) [v, why] = step > 0.2 ? [2, 'Light denim with dark denim. The clear difference makes it look planned.'] : [-2, 'The two denims are close but don’t match. Swap one for a lighter or darker one.'];
@@ -101,6 +102,13 @@ function quiet(pieces) {
   if (roomy && top.len === 'Waist') { v += 1; more.push('Short on top and roomy below, so the shapes balance.'); }
   else if (top.len === 'Waist' && low.fit !== 'Slim') v += 0.5;
   else if (roomy && top.fit === 'Loose') { v -= 1.5; more.push('Both halves are loose. Tuck in the front so you can see your waist.'); }
+  if (layer) {
+    const blurs = (q) => dist(layer.hex, q.hex) >= 45 && Math.abs(lum(layer.hex) - lum(q.hex)) < 0.14 && lum(layer.hex) < 0.35;
+    if (isDenim(layer) && isDenim(low) && Math.abs(lum(layer.hex) - lum(low.hex)) <= 0.2) { k = 'flat'; v = -2; why = 'The denim jacket is close to the jeans but doesn’t match. Swap one for a lighter or darker one.'; }
+    else if (blurs(low)) { v -= 1; more.push('The jacket and bottoms are two dark colours that nearly match. A lighter one would stand out more.'); }
+    else if (warmth(layer.hex) * warmth(low.hex) < 0) { v += 1; more.push('The jacket is warm and the bottoms are cool, or the other way round, so they lift each other.'); }
+    if (Math.abs(lum(layer.hex) - lum(top.hex)) > 0.3) { v += 0.5; more.push('The top shows up clearly under the jacket.'); }
+  }
   return { k: k || (v >= 3 ? 'good' : 'calm'), v, why, more };
 }
 // How the colours get on: calm, good, loud, or flat when two shades are too close.
@@ -116,10 +124,10 @@ export function mood(pieces) {
 }
 export const FEEL = { 2: 3, 1: 0, 0: -4 };
 export function outfits(pieces) {
-  const t = pieces.filter((p) => p.kind === 'top'), d = pieces.filter((p) => p.kind === 'dress'), b = pieces.filter((p) => p.kind === 'bottom'), s = pieces.filter((p) => p.kind === 'shoe'), out = [];
+  const c = pieces.filter(outer), t = pieces.filter((p) => p.kind === 'top' && !outer(p)), d = pieces.filter((p) => p.kind === 'dress'), b = pieces.filter((p) => p.kind === 'bottom'), s = pieces.filter((p) => p.kind === 'shoe'), out = [];
   for (const x of t) for (const y of b) for (const z of s) out.push([x, y, z]);
   for (const x of d) for (const z of s) out.push([x, z]);
-  return out;
+  return c.length ? c.flatMap((j) => out.map((o) => [j, ...o])) : out; // with jackets, every outfit gets one
 }
 const key = (o) => o.map((p) => p.id).sort().join('+');
 export const outfitKey = key;

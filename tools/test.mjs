@@ -17,8 +17,8 @@ assert.ok(R.lists({ ...me, moved: { highneck: 'yes' } }).yes.includes('highneck'
 const v = { id: 'v', kind: 'top', type: 'Knit', hex: '#9C2A52', ...R.defaults('top', 'Knit'), neck: 'V' };
 assert.equal(R.check(v, me).tweak.length, 0); assert.ok(R.check(v, me).good.length >= 2); assert.ok(R.check({ ...v, neck: 'High' }, me).tweak.length);
 assert.equal(R.palette(me).length, 6); assert.equal(R.palette({ skin: -1, metal: 1 }).length, 0);
-const o = R.pick(R.SAMPLES, me, [], '2027-01-05'); assert.equal(o.length, 3); assert.notEqual(R.mood(o).k, 'loud');
-const no = R.outfitKey(o); assert.notEqual(R.outfitKey(R.pick(R.SAMPLES, me, [], '2027-01-05', [no])), no);
+const plainOnes = R.SAMPLES.filter((p) => !R.outer(p)), o = R.pick(plainOnes, me, [], '2027-01-05'); assert.equal(o.length, 3); assert.notEqual(R.mood(o).k, 'loud');
+const no = R.outfitKey(o); assert.notEqual(R.outfitKey(R.pick(plainOnes, me, [], '2027-01-05', [no])), no);
 assert.equal(R.pick([], me, [], 'x'), null); assert.equal(R.pick([{ ...v, kind: 'dress', type: 'Dress' }, s['Red trainers']], me, [], 'x').length, 2);
 assert.ok(R.ideas(me, R.SAMPLES, [], []).length > 3); assert.ok(!R.ideas(me, [], ['i-vknit'], []).some((i) => i.id === 'i-vknit'));
 // An idea goes away once something in the closet does the same job, whatever it is called.
@@ -39,6 +39,10 @@ const T = (hex, x) => ({ kind: 'top', type: 'T-shirt', hex, len: 'Hip', fit: 'Sk
 assert.equal(R.mood([T('#FBFBF9'), B('#2B2B2E'), W]).k, 'good'); assert.equal(R.mood([T('#2B2B2E'), B('#26365C'), W]).k, 'flat'); assert.equal(R.mood([T('#8CA9C9', { type: 'Denim jacket' }), B('#9DBBDD', { type: 'Jeans' }), W]).k, 'flat');
 assert.ok(R.mood([T('#2B2B2E'), B('#2B2B2E'), W]).v > R.mood([T('#2B2B2E'), B('#4E3426'), W]).v); assert.match(R.mood([T('#B98A4E'), B('#4B73AE'), W]).why, /warm/);
 assert.ok(R.mood([T('#FBFBF9', { len: 'Waist', fit: 'Loose' }), B('#2B2B2E', { fit: 'Barrel' }), W]).v > R.mood([T('#FBFBF9', { fit: 'Loose' }), B('#2B2B2E', { fit: 'Barrel' }), W]).v);
+// A jacket goes over a top and never replaces one. It counts towards the match.
+const wj = R.pick(R.SAMPLES, me, [], '2027-01-05'); assert.equal(wj.length, 4); assert.equal(wj.filter(R.outer).length, 1); assert.equal(R.pick(R.SAMPLES.filter((p) => p.kind !== 'top' || R.outer(p)), me, [], 'x'), null);
+const tee = T('#FBFBF9', { len: 'Waist' }), mid = B('#9DBBDD', { type: 'Jeans' }), dj = (hex) => T(hex, { type: 'Denim jacket', len: 'Waist' });
+assert.equal(R.mood([dj('#8CA9C9'), tee, mid, W]).k, 'flat'); assert.notEqual(R.mood([dj('#B98A4E'), tee, mid, W]).k, 'flat'); assert.match(R.mood([dj('#B98A4E'), tee, mid, W]).more.join(' '), /warm/);
 // Asking again gives something new each time, and never repeats.
 const seen = []; for (let i = 0; i < 12; i++) seen.push(R.outfitKey(R.pick(R.SAMPLES, me, [], '2027-01-05', seen))); assert.equal(new Set(seen).size, 12);
 // Painted words stay clear of the top and bottom of their band, at every height the app uses.

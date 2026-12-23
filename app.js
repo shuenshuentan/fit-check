@@ -2,9 +2,9 @@
 import { checks, band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
-import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes } from './rules.js';
+import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes, outer } from './rules.js';
 
-const VERSION = 14; // the same number as in sw.js
+const VERSION = 15; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -32,38 +32,45 @@ function modes() {
 }
 const uses = (p, a) => `<div class="opts" role="group" aria-label="Wear it for">${Object.entries(USES).map(([k, t]) => `<button data-a="${a}" data-v="${k}" aria-pressed="${usesOf(p).includes(k)}">${t}</button>`).join('')}</div>`;
 function toggleUse(p, k) { const u = usesOf(p), next = u.includes(k) ? u.filter((x) => x !== k) : Object.keys(USES).filter((x) => x === k || u.includes(x)); if (!next.length) { say('Pick another one first.'); return; } p.use = next; }
-const row = (k) => now().filter((p) => k === 'top' ? p.kind === 'top' || p.kind === 'dress' : p.kind === k);
+// Where a piece goes on Today. A jacket is a layer over the top, and only shows when it's turned on.
+const slotOf = (p) => p.kind === 'dress' ? 'top' : outer(p) ? 'layer' : p.kind;
+const WORDS = { layer: ['a jacket', 'jackets'], top: ['a top', 'tops'], bottom: ['bottoms', 'bottoms'], shoe: ['shoes', 'shoes'] };
+const row = (k, all = now()) => all.filter((p) => slotOf(p) === k);
+const jackets = () => { const r = row('layer'); return r.length ? r : row('layer', st.pieces); }; // any jacket will do when none are for this
 function wearing() {
   const top = row('top').find((p) => p.id === st.on.top) || row('top')[0], bottom = row('bottom').find((p) => p.id === st.on.bottom) || row('bottom')[0], shoe = row('shoe').find((p) => p.id === st.on.shoe) || row('shoe')[0];
-  return { top, bottom: top?.kind === 'dress' ? undefined : bottom, shoe };
+  const js = jackets(), layer = st.on.layer ? js.find((p) => p.id === st.on.layer) || js[0] : undefined;
+  return { layer, top, bottom: top?.kind === 'dress' ? undefined : bottom, shoe };
 }
-const list = (o) => [o.top, o.bottom, o.shoe].filter(Boolean);
+const list = (o) => [o.layer, o.top, o.bottom, o.shoe].filter(Boolean);
 const whole = (o) => !!(o.top && o.shoe && (o.bottom || o.top.kind === 'dress'));
-function setOn(o) { for (const p of o) st.on[p.kind === 'dress' ? 'top' : p.kind] = p.id; }
+function setOn(o) { st.on.layer = ''; for (const p of o) st.on[slotOf(p)] = p.id; }
+const suggest = (skip) => pick([...now().filter((p) => !outer(p)), ...(st.on.layer ? jackets() : [])], st.me, st.wears, today(), skip);
 function newDay() {
   if (st.on.day === today() || !st.pieces.length) return;
-  const o = pick(now(), st.me, st.wears, today()); if (o) setOn(o); st.on.day = today(); save();
+  const o = suggest(); if (o) setOn(o); st.on.day = today(); save();
 }
 const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 const wornToday = (o) => st.wears.find((w) => w.day === today() && same(w.ids, list(o).map((p) => p.id)));
 function size() { const m = $('#app'), w = Math.min(m.clientWidth || 390, 520), h = m.clientHeight || 844, safe = parseFloat(getComputedStyle(m).paddingTop) || 0, n = $('nav')?.offsetHeight || 62; return (h - safe - n - 134 - (inUse().length > 1 ? 62 : 0)) * 390 / w; }
 const SAYS = { calm: 'Very calm', good: 'Good match', loud: 'Bit loud', flat: 'Bit flat' };
 function todayPage() {
-  const o = wearing(), H = Math.max(360, size()), dress = o.top?.kind === 'dress', hs = dress ? { top: H * 0.787, shoe: H * 0.213 } : { top: H * 0.432, bottom: H * 0.355, shoe: H * 0.213 };
+  const o = wearing(), H = Math.max(360, size()), dress = o.top?.kind === 'dress', part = o.layer ? (dress ? { layer: 0.3, top: 0.5, shoe: 0.2 } : { layer: 0.265, top: 0.265, bottom: 0.285, shoe: 0.185 }) : dress ? { top: 0.787, shoe: 0.213 } : { top: 0.432, bottom: 0.355, shoe: 0.213 };
+  const hs = Object.fromEntries(Object.entries(part).map(([k, v]) => [k, H * v]));
   const have = list(o), g = grounds(have), ground = Object.fromEntries(have.map((p, i) => [p.id, g[i]])), spare = GROUND.filter((x) => !g.some((y) => y[2] === x[2]));
   const slot = (k, i) => {
-    if (k === 'bottom' && dress) return ''; const p = o[k], n = row(k).length, sl = ui.slide[k] || '';
-    if (!p) { const c = spare[i]; return `<button class="slot" style="flex:${hs[k]}" data-a="add" data-v="${k}" aria-label="Add ${k === 'top' ? 'a top' : k === 'bottom' ? 'bottoms' : 'shoes'}">${plain(['+ ADD', k === 'top' ? 'A TOP' : k === 'bottom' ? 'BOTTOMS' : 'SHOES'], hs[k], c[0], c[1])}</button>`; }
+    if (k === 'bottom' && dress) return ''; const p = o[k], n = (k === 'layer' ? jackets() : row(k)).length, sl = ui.slide[k] || '';
+    if (!p) { const c = spare[i]; return `<button class="slot" style="flex:${hs[k]}" data-a="add" data-v="${k}" aria-label="Add ${WORDS[k][0]}">${plain(['+ ADD', WORDS[k][0].toUpperCase()], hs[k], c[0], c[1])}</button>`; }
     return `<button class="slot ${sl}" style="flex:${hs[k]};background:${ground[p.id][0]}" data-slot="${k}" aria-label="${esc(p.name)}. ${n > 1 ? 'Tap or swipe to change' : 'The only one so far'}">${band(p, hs[k], ground[p.id])}</button>`;
   };
   const worn = whole(o) && wornToday(o), m = whole(o) ? mood(list(o)).k : '', text = worn ? 'Looking good' : SAYS[m] || 'Nearly there';
-  return `${modes()}<div class="bands">${slot('top', 0)}${slot('bottom', 1)}${slot('shoe', 2)}</div>
-  <div class="verdict"><button class="why" data-a="why" ${whole(o) ? '' : 'disabled'} aria-label="${text}. See why"><b>${text}</b>${whole(o) ? '<span>See why</span>' : ''}</button>${whole(o) ? `<div class="do"><button class="big check" data-a="another" aria-label="Pick for me">${checks(8, 3, 40)}${word('Pick for me', 226, 54, '#430813', 1, '', 2.6)}</button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
+  return `${modes()}<div class="bands">${o.layer ? slot('layer') : ''}${slot('top', 0)}${slot('bottom', 1)}${slot('shoe', 2)}</div>
+  <div class="verdict"><div class="top"><button class="why" data-a="why" ${whole(o) ? '' : 'disabled'} aria-label="${text}. See why"><b>${text}</b>${whole(o) ? '<span>See why</span>' : ''}</button><button class="pill ${o.layer ? 'on' : 'dim'}" data-a="layer" aria-pressed="${!!o.layer}">${o.layer ? 'Jacket off' : '+ Jacket'}</button></div>${whole(o) ? `<div class="do"><button class="big check" data-a="another" aria-label="Pick for me">${checks(8, 3, 40)}${word('Pick for me', 226, 54, '#430813', 1, '', 2.6)}</button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
 }
 function whySheet() {
   const o = wearing(), ps = list(o), m = mood(ps), good = [], tweak = []; ps.forEach((p) => { const c = check(p, st.me); good.push(...c.good); tweak.push(...c.tweak); });
   const k = outfitKey(ps), set = st.sets.some((s) => [...s].sort().join('+') === k), li = (a) => [...new Set(a)].map((t) => `<p class="soft">${esc(t)}</p>`).join('');
-  return `${figure(ps)}<div class="scroll"><div class="b ${m.k === 'loud' || m.k === 'flat' ? 'orange' : 'green'}"><h2>${SAYS[m.k]}</h2>${[m.why, ...(m.more || []), ...(ps.some((p) => ['Jacket', 'Denim jacket', 'Coat'].includes(p.type)) ? ['Wear a plain tee under the jacket.'] : [])].map((t) => `<p class="soft">${t}</p>`).join('')}</div>
+  return `${figure(ps)}<div class="scroll"><div class="b ${m.k === 'loud' || m.k === 'flat' ? 'orange' : 'green'}"><h2>${SAYS[m.k]}</h2>${[m.why, ...(m.more || [])].map((t) => `<p class="soft">${t}</p>`).join('')}</div>
   ${good.length ? `<div class="b blue"><h2>Works on you</h2>${li(good)}</div>` : ''}${tweak.length ? `<div class="b yellow"><h2>Worth a tweak</h2>${li(tweak)}</div>` : ''}
   ${!palette(st.me).length && !good.length && !tweak.length ? '<div class="b blue"><h2>Does it suit me?</h2><p class="soft">Tell me your colours on the Me page, and I’ll say.</p></div>' : ''}
   <div class="b ink"><button class="big dim" data-a="another" style="flex:none">Pick another outfit for me</button><button class="big dim" data-a="set" style="flex:none">${set ? 'Remove from my sets' : 'Keep as a set'}</button></div></div>
@@ -72,17 +79,17 @@ function whySheet() {
 const figure = (ps) => { const g = grounds(ps); return `<div class="set" style="background:linear-gradient(90deg,${ps.map((p, i) => `${g[i][0]} ${i * 100 / ps.length}% ${(i + 1) * 100 / ps.length}%`).join(',')});flex:none">${ps.map((p) => icon(p, 100, 112)).join('')}</div>`; };
 
 // ---------- closet
-const TALL = { top: 304, dress: 304, bottom: 250, shoe: 150 };
+const TALL = { layer: 304, top: 304, dress: 304, bottom: 250, shoe: 150 };
 function closetPage() {
   const sample = st.pieces.some((p) => p.sample), sets = ui.view === 'sets';
   let html = '';
   if (sets) {
     const all = st.sets.map((ids, i) => [ids.map(byId).filter(Boolean), i]).filter(([ps, i]) => ps.length === st.sets[i].length);
-    html = all.map(([ps, i]) => `<button data-a="useset" data-v="${i}" aria-label="Wear ${esc(ps.map((p) => p.name).join(', '))}">${figure(ps)}</button>`).join('') || '<div class="b yellow"><h2>No sets yet</h2><p class="soft">On Today, tap the big words at the bottom of an outfit, then “Keep as a set”.</p></div>';
+    html = all.map(([ps, i]) => `<button data-a="useset" data-v="${i}" aria-label="Wear ${esc(ps.map((p) => p.name).join(', '))}">${figure(ps)}</button>`).join('') || '<div class="b yellow"><h2>No sets yet</h2><p class="soft">On Today, tap See why under an outfit, then “Keep as a set”.</p></div>';
   } else {
     if (sample) html += '<div class="note"><span class="soft">These are sample clothes.</span><button class="pill" data-a="nosample">Remove</button></div>';
     let last = []; html += '<div class="grid">';
-    for (const [k, label] of [['top', 'TOPS'], ['bottom', 'BOTTOMS'], ['shoe', 'SHOES']]) {
+    for (const [k, label] of [['top', 'TOPS'], ['layer', 'JACKETS'], ['bottom', 'BOTTOMS'], ['shoe', 'SHOES']]) {
       const ps = row(k), odd = ps.length % 2;
       ps.forEach((p) => { const g = grounds([p], last)[0]; last = [...last, g[2]].slice(-3); html += `<button data-a="open" data-v="${p.id}" aria-label="${esc(p.name)}">${band(p, TALL[k], g)}</button>`; });
       html += `<button class="${odd ? '' : 'full'}" data-a="add" data-v="${k}" aria-label="Add ${label.toLowerCase()}">${odd ? plain(['+ ADD', label], TALL[k] / 2, '#141414', '#fff', 195) : plain(['+ ADD ' + label], 84, '#141414', '#fff')}</button>`;
@@ -93,9 +100,7 @@ function closetPage() {
 }
 function pieceSheet(id) {
   const p = byId(id), n = st.wears.filter((w) => w.ids.includes(id)).length, c = check(p, st.me);
-  return `<div class="scroll">${band(p, 304, grounds([p])[0])}<div class="b ink"><h1>How do you feel in it?</h1><p class="soft">Your answer counts for more than any style rule.</p>
-  ${[[2, 'I feel great in it'], [1, 'It’s fine'], [0, 'I rarely feel good in it']].map(([v, t]) => `<button class="big dim ${p.feel === v ? 'on' : ''}" style="flex:none;text-align:left" data-a="feel" data-v="${v}" aria-pressed="${p.feel === v}">${t}</button>`).join('')}</div>
-  <div class="b blue"><h2>Wear it for</h2>${uses(p, 'use')}</div>
+  return `<div class="scroll">${band(p, 304, grounds([p])[0])}<div class="b blue"><h2>Wear it for</h2>${uses(p, 'use')}</div>
   ${c.good.length || c.tweak.length ? `<div class="b ${c.tweak.length ? 'yellow' : 'green'}">${[...c.good, ...c.tweak].map((t) => `<p class="soft">${esc(t)}</p>`).join('')}</div>` : ''}
   ${p.photo ? `<img src="${p.photo}" alt="Your photo of it" style="width:100%;max-height:340px;object-fit:cover">` : ''}
   <div class="b ink"><p class="soft">${n ? `Worn ${n === 1 ? 'once' : n + ' times'}.` : 'Not worn yet.'}</p><button class="txt" data-a="remove" data-v="${id}">Remove from closet</button></div></div>
@@ -104,7 +109,8 @@ function pieceSheet(id) {
 
 // ---------- add or edit
 function startForm(k, p) {
-  const type = TYPES[k][0], f = p ? { ...p } : { id: uid(), kind: k, type, hex: { top: '#0B7A55', dress: '#9C2A52', bottom: '#26365C', shoe: '#FBFBF9' }[k], pattern: 'Plain', use: [mode() || 'day'], ...defaults(k, type), ...(k === 'top' ? { neck: 'V' } : {}) };
+  const type = k === 'layer' ? 'Jacket' : TYPES[k][0]; if (k === 'layer') k = 'top';
+  const f = p ? { ...p } : { id: uid(), kind: k, type, hex: { top: '#0B7A55', dress: '#9C2A52', bottom: '#26365C', shoe: '#FBFBF9' }[k], pattern: 'Plain', use: [mode() || 'day'], ...defaults(k, type), ...(k === 'top' && type !== 'Jacket' ? { neck: 'V' } : {}) };
   ui.form = { p: f, edit: !!p, named: !!p }; ui.sheet = 'form';
 }
 const autoName = (p) => `${nearest(p.hex)[0]} ${p.type === 'Trousers' || p.type === 'Jeans' ? p.type : p.type === 'T-shirt' ? 'tee' : p.type.toLowerCase()}`.replace(/ (\w)/, (_, c) => ' ' + c.toLowerCase());
@@ -204,7 +210,7 @@ function draw() {
   shown = at; sheetShown = ui.sheet; ui.slide = {};
 }
 function change(k, d, keys) { // keys: moved without touching, so the focus has to stay on the band
-  const r = row(k), cur = wearing()[k]; if (r.length < 2) { say(`Add more ${k === 'top' ? 'tops' : k === 'bottom' ? 'bottoms' : 'shoes'} to swipe through.`); return; }
+  const r = k === 'layer' ? jackets() : row(k), cur = wearing()[k]; if (r.length < 2) { say(`Add more ${WORDS[k][1]} to swipe through.`); return; }
   st.on[k] = r[(r.indexOf(cur) + d + r.length) % r.length].id; st.on.day = today(); ui.slide = { [k]: d > 0 ? 'l' : 'r' }; save(); draw(); if (keys) document.querySelector(`[data-slot=${k}]`)?.focus({ preventScroll: true });
 }
 
@@ -216,25 +222,30 @@ const DO = {
   close() { ui.sheet = null; ui.form = null; draw(); },
   sheet(v) { ui.sheet = v; draw(); },
   start() { st.started = true; save(); navigator.storage?.persist?.(); ui.page = 'today'; startForm('top'); draw(); },
-  samples() { st.started = true; st.pieces = SAMPLES.map((p) => ({ ...p })); st.on = { top: 's1', bottom: 's5', shoe: 's8', day: today() }; save(); draw(); },
+  samples() { st.started = true; st.pieces = SAMPLES.map((p) => ({ ...p })); st.on = { top: 's2', bottom: 's5', shoe: 's8', day: today() }; save(); draw(); },
   nosample() { const back = snap(), gone = new Set(st.pieces.filter((p) => p.sample).map((p) => p.id)); drop(gone); save(); draw(); say('Sample clothes removed.', back); },
+  // Turning a jacket on picks the one that goes best with what's already there.
+  layer() {
+    const o = wearing(), js = jackets(); if (o.layer) st.on.layer = ''; else if (!js.length) { startForm('layer'); draw(); return; }
+    else { const base = list(o), score = (j) => { const m = mood([j, ...base]), c = check(j, st.me); return ({ calm: 1, good: 2.5, loud: -4, flat: -2 }[m.k]) + (m.v || 0) * 0.8 + (c.good.length - c.tweak.length) * 0.7; }; st.on.layer = [...js].sort((a, b) => score(b) - score(a))[0].id; ui.slide = { layer: 'r' }; }
+    st.on.day = today(); save(); draw();
+  },
   why() { ui.sheet = 'why'; draw(); },
   wear() { const o = wearing(), w = wornToday(o); if (w) st.wears = st.wears.filter((x) => x !== w); else { st.wears = [...st.wears.filter((x) => x.day !== today()), { id: uid(), day: today(), ids: list(o).map((p) => p.id) }].slice(-800); navigator.storage?.persist?.(); } st.on.day = today(); save(); draw(); },
-  another() { skip.push(outfitKey(list(wearing()))); if (skip.length > 40) skip.shift(); const o = pick(now(), st.me, st.wears, today(), skip); if (!o) { skip.length = 0; say('That’s the only outfit so far.'); return; } const was = wearing(); setOn(o); const is = wearing(); ui.slide = Object.fromEntries(['top', 'bottom', 'shoe'].filter((k) => is[k] !== was[k]).map((k) => [k, 'l'])); st.on.day = today(); save(); draw(); },
+  another() { skip.push(outfitKey(list(wearing()))); if (skip.length > 40) skip.shift(); const o = suggest(skip); if (!o) { skip.length = 0; say('That’s the only outfit so far.'); return; } const was = wearing(); setOn(o); const is = wearing(); ui.slide = Object.fromEntries(['layer', 'top', 'bottom', 'shoe'].filter((k) => is[k] !== was[k]).map((k) => [k, 'l'])); st.on.day = today(); save(); draw(); },
   set() { const ids = list(wearing()).map((p) => p.id), i = st.sets.findIndex((s) => same(s, ids)); if (i >= 0) st.sets.splice(i, 1); else st.sets.unshift(ids); save(); draw(); say(i >= 0 ? 'Removed from your sets.' : 'Kept. It’s in Closet, under Sets.'); },
   mode(v) {
     st.mode = v; const m = mode(), o = list(wearing()), full = whole(wearing());
-    if (m && !(full && ['top', 'bottom', 'shoe'].every((k) => !st.on[k] || o.some((p) => p.id === st.on[k])))) { const best = pick(now(), st.me, st.wears, today()); if (best) setOn(best); st.on.day = today(); }
+    if (m && !(full && ['top', 'bottom', 'shoe'].every((k) => !st.on[k] || o.some((p) => p.id === st.on[k])))) { const best = suggest(); if (best) setOn(best); st.on.day = today(); }
     save(); draw();
   },
   use(k) { toggleUse(byId(ui.sheet), k); save(); draw(); },
   fuse(k) { toggleUse(ui.form.p, k); draw(); },
-  useset(v) { const s = st.sets[v].map(byId); if (mode() && !s.every((p) => usesOf(p).includes(mode()))) st.mode = ''; setOn(s); st.on.day = today(); ui.page = 'today'; save(); draw(); },
+  useset(v) { const s = st.sets[v].map(byId); if (mode() && !s.every((p) => outer(p) || usesOf(p).includes(mode()))) st.mode = ''; setOn(s); st.on.day = today(); ui.page = 'today'; save(); draw(); },
   view() { ui.view = ui.view === 'sets' ? 'clothes' : 'sets'; draw(); },
   open(v) { ui.sheet = v; draw(); },
   add(v) { startForm(v); draw(); },
   edit(v) { startForm(byId(v).kind, byId(v)); draw(); },
-  feel(v) { const p = byId(ui.sheet); if (p.feel === +v) delete p.feel; else p.feel = +v; save(); draw(); },
   felt(v) { st.wears.find((x) => x.id === ui.felt).feel = +v; ui.sheet = null; save(); draw(); },
   remove(v) { const back = snap(), n = byId(v).name; drop(new Set([v])); ui.sheet = null; save(); draw(); say(`${n} removed.`, back); },
   f(v, k) {
@@ -243,7 +254,7 @@ const DO = {
   },
   savepiece() {
     const { p, edit } = ui.form; p.name = formName(); if (!edit) p.at = today(); delete p.sample; delete p.hex2;
-    const i = st.pieces.findIndex((x) => x.id === p.id); if (i >= 0) st.pieces[i] = p; else { st.pieces.push(p); st.on[p.kind === 'dress' ? 'top' : p.kind] = p.id; st.on.day = today(); if (ui.form.from) st.ideas.list = st.ideas.list.filter((x) => x !== ui.form.from); }
+    const i = st.pieces.findIndex((x) => x.id === p.id); if (i >= 0) st.pieces[i] = p; else { st.pieces.push(p); st.on[slotOf(p)] = p.id; st.on.day = today(); if (ui.form.from) st.ideas.list = st.ideas.list.filter((x) => x !== ui.form.from); }
     ui.sheet = edit ? p.id : null; if (!edit && mode() && !usesOf(p).includes(mode())) st.mode = ''; ui.form = null; save(); draw(); say(edit ? 'Saved.' : `${p.name} is in your closet.`);
   },
   ideano(v) { const back = snap(); st.ideas.no.push(v); save(); draw(); say('Skipped.', back); },
