@@ -11,7 +11,7 @@ Plain HTML, CSS and JavaScript with no build step. It works offline once opened.
 
 ## Privacy
 
-Clothes, photos and answers stay on the phone. Nothing is sent anywhere, and nothing personal belongs in this repo.
+Opened from a normal web address, clothes, photos and answers stay on the phone. Opened as a page on claude.ai, they are kept in that person's own private storage there. Nothing personal belongs in this repo.
 **Me → More → Save a copy** makes a backup file.
 
 ## Putting it on a phone
@@ -23,6 +23,6 @@ Clothes, photos and answers stay on the phone. Nothing is sent anywhere, and not
 
 - `art.js` draws the letters, clothes and bands. `rules.js` holds the advice. `app.js` is the screens.
 - Bump `VERSION` in `sw.js` on every change.
-- Test with `node tools/test.mjs` and `node tools/smoke.cjs`.
+- Test with `node tools/test.mjs`, `node tools/smoke.cjs` and `node tools/cloud.cjs`.
 
 The text is set in Archivo. The painted letters are traced from Knewave. Both use the SIL Open Font License (`fonts/OFL.txt`).
