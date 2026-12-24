@@ -75,7 +75,8 @@ let clipId = 0;
 function pattern(p, body) {
   if (!p.pattern || p.pattern === 'Plain') return '';
   const c = p.hex2 || (lum(p.hex) > 0.62 ? '#26365C' : '#FBFBF9'), id = 'c' + (++clipId); let s = '';
-  if (p.pattern === 'Stripes') for (let y = 24; y < 240; y += 21) s += `<path d="M0 ${y}H200" stroke="${c}" stroke-width="8"/>`;
+  if (p.pattern === 'Stripes' && p.thin) for (let x = 10; x < 200; x += 9) s += `<path d="M${x} 0V240" stroke="${c}" stroke-width="2.2"/>`;
+  else if (p.pattern === 'Stripes') for (let y = 24; y < 240; y += 21) s += `<path d="M0 ${y}H200" stroke="${c}" stroke-width="8"/>`;
   if (p.pattern === 'Checks') { for (let y = 10; y < 240; y += 26) s += `<path d="M0 ${y}H200" stroke="${c}" stroke-width="10" opacity=".55"/>`; for (let x = 6; x < 200; x += 26) s += `<path d="M${x} 0V240" stroke="${c}" stroke-width="10" opacity=".55"/>`; }
   if (p.pattern === 'Spots') for (let y = 12, i = 0; y < 240; y += 17, i++) for (let x = i % 2 ? 4 : 14; x < 200; x += 20) s += `<circle cx="${x}" cy="${y}" r="4.2" fill="${c}"/>`;
   if (p.pattern === 'Floral') for (let y = 16, i = 0; y < 240; y += 26, i++) for (let x = i % 2 ? 6 : 21; x < 200; x += 30) s += [0, 1, 2, 3, 4].map((a) => `<circle cx="${r1(x + 5 * Math.cos(a * 1.257))}" cy="${r1(y + 5 * Math.sin(a * 1.257))}" r="3.6" fill="${c}"/>`).join('') + `<circle cx="${x}" cy="${y}" r="2.6" fill="#FFC83D"/>`;
@@ -95,6 +96,7 @@ function top(p) {
   if (!bare) o += L(`M${l + 1} 86L${l} 142M${r - 1} 86L${r} 142`, s, 3);
   if (p.type === 'Knit') o += P(`M${l - 2} ${b - 8}H${r + 2}V${b}C${r + 2} ${b + 5} ${r} ${b + 8} ${r - 4} ${b + 8}H${l + 4}C${l} ${b + 8} ${l - 2} ${b + 5} ${l - 2} ${b}Z`, s) + (p.sleeve === 'Long' ? P('M14 142L46 149 44 159C43 163 41 165 37 165L19 161C14 160 12 156 12 150ZM186 142L154 149 156 159C157 163 159 165 163 165L181 161C186 160 188 156 188 150Z', s) : '');
   o += shirt ? L(`M100 56V${b + 8}`, s, 3) + P('M74 22L100 56 82 74 64 36ZM126 22L100 56 118 74 136 36Z', light(p.hex)) + [84, 112, 140, 168, 196].filter((y) => y < b).map((y) => `<circle cx="105" cy="${y}" r="2.6" fill="${s}"/>`).join('') : L(`M74 22${n}`, s, p.type === 'Knit' ? 8 : 6);
+  if (p.cardi) o += L(`M100 68V${b + 8}`, s, 4) + [84, 108, 132, 156, 180].filter((y) => y < b).map((y) => `<circle cx="106" cy="${y}" r="3" fill="${light(p.hex)}"/>`).join('');
   if (p.neck === 'High' && !shirt) o += P('M76 4H124L128 28C114 38 86 38 72 28Z', s);
   return o;
 }
@@ -118,7 +120,7 @@ function hoodie(p) {
   const h = p.hex, s = shade(h), b = { Waist: 150, Hip: 190, Long: 218 }[p.len] ?? 190, f = p.fit === 'Loose' ? 9 : p.fit === 'Close' ? -3 : 3, l = 54 - f, r = 146 + f;
   const body = `M74 24L100 52 126 24C142 26 150 29 156 34L${r} 104 ${r} ${b + 5}H${l}V104L44 34C50 29 58 26 74 24Z`;
   return P('M62 32C62 4 82 0 100 0 118 0 138 4 138 32L100 62Z', s) + P('M76 26C78 14 88 11 100 11 112 11 122 14 124 26L100 50Z', shade(s)) + P(SLEEVE.Long, h) + P(body, h) + pattern(p, SLEEVE.Long + body) + P(`M${l} ${b - 7}H${r}V${b + 5}H${l}Z`, s) + P('M74 22L100 52 90 62 62 34ZM126 22L100 52 110 62 138 34Z', light(h))
-    + L(`M${l + 1} 90V${b - 8}M${r - 1} 90V${b - 8}M72 ${b - 14}L80 ${b - 52}M128 ${b - 14}L120 ${b - 52}`, s, 3) + L(`M100 52V${b + 5}`, s, 4) + L('M14 146L44 153M186 146L156 153', s, 4);
+    + L(`M${l + 1} 90V${b - 8}M${r - 1} 90V${b - 8}M72 ${b - 14}L80 ${b - 52}M128 ${b - 14}L120 ${b - 52}`, s, 3) + (p.quilt ? L([84, 108, 132, 156].filter((y) => y < b - 12).map((y) => `M${l + 2} ${y}H${r - 2}M${20 + (150 - y) * 0.14} ${y + 6}L${52 - (150 - y) * 0.02} ${y + 12}M${180 - (150 - y) * 0.14} ${y + 6}L${148 + (150 - y) * 0.02} ${y + 12}`).join(''), s, 3) : '') + L(`M100 52V${b + 5}`, s, 4) + L('M14 146L44 153M186 146L156 153', s, 4);
 }
 const LEG = { Slim: [146, 107], Straight: [154, 108], Wide: [170, 107] };
 function bottom(p) {

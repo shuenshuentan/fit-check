@@ -3,8 +3,8 @@
 A phone app for getting dressed. Add your clothes, swipe each band to try outfits, and see what goes with what.
 
 - **Today:** a top, bottoms and shoes, or a dress. Swipe or tap a band to change it. **Pick for me** chooses an outfit, and a different one each time you tap it. **+ Jacket** adds a jacket over the top for colder days. **See why** explains the match.
-- **Closet:** every piece, painted. Tap one to say what you wear it for. Outfits you keep are under *Sets*.
-- **Ideas:** pieces worth looking for, why they could suit you, and what they'd go with, with real pieces to look for at Uniqlo. It follows the group picked on Today. *Outfits* shows whole outfits from the closet. **Snap it in a shop** takes a photo of something and says if it would suit you, what it goes with, and if you own one like it. The photo never leaves the phone: the app reads the colour, you say what it is, and the rules do the rest.
+- **Closet:** every piece, painted. Tap one to say what you wear it for. *Outfits* has the ones you keep, and more made from what's in there.
+- **Ideas:** new pieces that would add something to the closet. Each says what it adds, shows outfits with your own clothes, and names real pieces to look for at Uniqlo. It follows the group picked on Today. **Snap it in a shop** takes a photo of something and says if it would suit you, what it goes with, and if you own one like it. The photo never leaves the phone: the app reads the colour, you say what it is, and the rules do the rest.
 - **Me:** your colours, and a way to save a copy of everything.
 
 Plain HTML, CSS and JavaScript with no build step. It works offline once opened.

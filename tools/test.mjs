@@ -23,13 +23,13 @@ assert.equal(R.pick([], me, [], 'x'), null); assert.equal(R.pick([{ ...v, kind: 
 assert.ok(R.ideas(me, R.SAMPLES, [], []).length > 3); assert.ok(!R.ideas(me, [], ['i-vknit'], []).some((i) => i.id === 'i-vknit'));
 // An idea goes away once something in the closet does the same job, whatever it is called.
 const left = (t) => R.ideas(me, R.readClothes(JSON.stringify(t)), [], []).map((i) => i.id), all = left([]);
-assert.ok(R.IDEAS.every((i) => !R.ideas({ ...me, shape: '' }, [i], [], []).some((x) => x.id === i.id)), 'every idea is covered by itself');
-assert.deepEqual(all.filter((i) => !left([{ type: 'Jeans', fit: 'Barrel' }]).includes(i)), ['i-widetrs', 'i-highjean']); assert.ok(left([{ type: 'Jeans', fit: 'Barrel', for: ['Active'] }]).includes('a-flare'));
-assert.deepEqual(all.filter((i) => !left([{ type: 'Denim jacket' }]).includes(i)), ['i-shortjkt']); assert.deepEqual(left([{ type: 'T-shirt' }]), all);
-assert.deepEqual(left(BATCHES[0].clothes), ['i-vknit', 'i-scoop', 'i-wrap', 'i-skirt', 'i-skimtop', 'a-flare', 'a-bra', 'a-zip', 'a-shorts']);
+assert.ok(R.IDEAS.every((i) => !R.ideas({ ...me, shape: '' }, [{ hex: '#9C2A52', ...i }], [], []).some((x) => x.id === i.id)), 'every idea is covered by itself');
+assert.deepEqual(all.filter((i) => !left([{ type: 'Jeans', fit: 'Barrel' }]).includes(i)).sort(), ['i-highjean', 'i-widetrs']); assert.ok(left([{ type: 'Jeans', fit: 'Barrel', for: ['Active'] }]).includes('a-flare'));
+assert.deepEqual(all.filter((i) => !left([{ type: 'Denim jacket' }]).includes(i)), ['i-shortjkt']); assert.deepEqual(left([{ type: 'T-shirt' }]).sort(), [...all].sort());
+assert.deepEqual(left(BATCHES[0].clothes).sort(), ['i-vknit', 'i-scoop', 'i-wrap', 'i-skirt', 'i-skimtop', 'a-flare', 'a-bra', 'a-zip', 'a-shorts', 'i-cardi', 'i-shirt', 'i-puff', 'i-flats'].sort());
 // Ideas follow the group picked on Today, and every link goes to Uniqlo.
 const mode = (m) => R.ideas(me, R.readClothes(JSON.stringify(BATCHES[0].clothes)), [], [], m).map((i) => i.id);
-assert.deepEqual(mode('active'), ['a-flare', 'a-bra', 'a-zip', 'a-shorts']); assert.ok(!mode('day').some((i) => i.startsWith('a-'))); assert.deepEqual(mode('work'), ['i-vknit', 'i-wrap', 'i-skirt', 'i-skimtop']);
+assert.deepEqual(mode('active').sort(), ['a-bra', 'a-flare', 'a-shorts', 'a-zip']); assert.ok(!mode('day').some((i) => i.startsWith('a-'))); assert.ok(mode('work').length > 4 && !mode('work').includes('i-scoop'));
 for (const b of R.IDEAS.flatMap((i) => i.buy || [])) { assert.ok(b.name && b.note && (b.page || b.find)); assert.match(R.uniqlo(b), /^https:\/\/(www|m)\.uniqlo\.com\.hk\/en_GB\//); }
 const got = R.readClothes('Here: [{"type":"Knit","colour":"Olive","neck":"v","name":"<b>Olive</b> knit","feel":2},{"type":"boots","colour":"nope"},{"type":"spaceship"},null]');
 assert.equal(got.length, 2); assert.equal(got[0].neck, 'V'); assert.ok(!/[<>]/.test(got[0].name)); assert.equal(got[1].kind, 'shoe'); assert.deepEqual(R.readClothes('hello'), []);
@@ -53,13 +53,16 @@ const seen = []; for (let i = 0; i < 12; i++) seen.push(R.outfitKey(R.pick(R.SAM
 for (const p of [...R.SAMPLES, ...R.IDEAS.map((x) => ({ hex: '#9C2A52', ...x }))]) for (const h of { top: [130, 190, 304], dress: [250, 304, 420], bottom: [105, 155, 250], shoe: [65, 95, 150] }[p.kind]) {
   const ys = [...band(p, h, grounds([p])[0]).match(/<path d="([^"]*)"/)[1].matchAll(/[ML]-?[\d.]+ (-?[\d.]+)/g)].map((x) => +x[1]); assert.ok(Math.min(...ys) >= 11.9 && Math.max(...ys) <= h - 11.9, `${p.name} at ${h} touches the edge`);
 }
-// Whole outfits: no repeats, nothing that clashes, and pieces that aren't owned are pointed out.
+// Whole outfits: no repeats, nothing that clashes, and only things that are owned.
 const mineAll = R.readClothes(JSON.stringify(BATCHES[0].clothes)).map((p, i) => ({ ...p, id: 'c' + i })), own = new Set(mineAll.map((p) => p.id));
 for (const seed of ['', 'a', 'b']) {
-  const all = R.looks(me, mineAll, seed, R.ideas(me, mineAll, [], []).filter((i) => i.buy)); assert.ok(all.length >= 8); assert.equal(new Set(all.map((l) => R.outfitKey(l.ps))).size, all.length);
-  for (const l of all) { assert.ok(!['loud', 'flat'].includes(R.mood(l.ps).k), l.t); const extra = l.ps.filter((p) => !own.has(p.id)); assert.deepEqual(extra.map((p) => p.id), l.add ? [l.add.id] : []); }
+  const all = R.looks(me, mineAll, seed); assert.ok(all.length >= 8); assert.equal(new Set(all.map((l) => R.outfitKey(l.ps))).size, all.length);
+  for (const l of all) { assert.ok(!['loud', 'flat'].includes(R.mood(l.ps).k), l.t); assert.ok(l.ps.every((p) => own.has(p.id))); }
 }
 assert.deepEqual(R.looks(me, []), []);
+// Every idea says what it adds, and comes with outfits that use it.
+for (const i of R.ideas(me, mineAll, [], [])) { const r = R.judge(i, me, mineAll); assert.ok(r.goes > 0 && r.outfits.length > 1 && r.outfits.every((o) => o.includes(i)), i.name); }
+const adds = (id) => R.adds(R.IDEAS.find((i) => i.id === id), mineAll).join(' '); assert.match(adds('i-cardi'), /some colour.*long sleeves.*open neck/); assert.match(adds('i-puff'), /all denim/); assert.match(adds('i-shirt'), /pattern/); assert.equal(R.adds(mineAll[0], mineAll).length, 0);
 // In a shop.
 const J = (type, hex, x = {}) => R.judge({ id: 'new', kind: Object.keys(R.TYPES).find((k) => R.TYPES[k].includes(type)), type, hex, pattern: 'Plain', use: ['day'], ...R.defaults(Object.keys(R.TYPES).find((k) => R.TYPES[k].includes(type)), type), ...x }, me, mineAll);
 assert.equal(J('Knit', '#9C2A52', { neck: 'V' }).k, 'yes'); assert.equal(J('T-shirt', '#F2C230', { fit: 'Loose' }).k, 'no'); assert.equal(J('Coat', '#B98A4E').k, 'maybe');

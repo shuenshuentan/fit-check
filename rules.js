@@ -149,13 +149,13 @@ export function pick(pieces, me, wears, day, skip = []) {
 // Pieces worth looking for. `rule` is the advice each one follows, and `buy` is real pieces at Uniqlo, checked in December 2026.
 const I = (id, name, kind, type, rule, why, tip, x) => ({ id, kind, type, name, rule, why, tip, pattern: 'Plain', ...defaults(kind, type), ...x });
 export const IDEAS = [
-  I('i-vknit', 'V neck knit', 'top', 'Knit', 'vneck', 'A V neck opens up your top half. Look for one that skims your bust, then falls straight.', 'It lies flat across the front, with no pulling.', { neck: 'V', hex: '#F9F6EF', use: ['day', 'work'],
-    buy: [{ name: 'Washable Knit V Neck Sweater', code: '486320', note: 'A relaxed fit you can wash at home, in off white, grey, black and brown.', find: 'V NECK SWEATER' }, { name: 'Fluffy Cashmere Relaxed V Neck Sweater', note: 'The warmer, softer one.', page: 'u0000000057006' }] }),
+  I('i-vknit', 'V neck knit', 'top', 'Knit', 'vneck', 'A V neck opens up your top half. Look for one that skims your bust, then falls straight.', 'It lies flat across the front, with no pulling.', { neck: 'V', hex: '#26365C', use: ['day', 'work'],
+    buy: [{ name: 'Cashmere V Neck Sweater', code: '465736', note: 'In navy, blue, pink, purple, olive, light green and more.', find: 'CASHMERE V NECK SWEATER' }, { name: 'Washable Knit V Neck Sweater', code: '486320', note: 'Costs less to look after. A relaxed fit you can wash at home, in off white, grey, black and brown.', find: 'V NECK SWEATER' }, { name: 'Fluffy Cashmere Relaxed V Neck Sweater', note: 'The warmest and softest one.', page: 'u0000000057006' }] }),
   I('i-widetrs', 'Wide trousers', 'bottom', 'Trousers', 'wideleg', 'Width below evens out your shoulders, and a high waist makes your legs look longer.', 'The hem nearly reaches the floor with your shoes on.', { fit: 'Wide', hex: '#26365C' }),
   I('i-shortjkt', 'Short jacket', 'top', 'Jacket', 'waistjacket', 'It ends at the waist, so it won’t swamp you. Pick soft shoulders with no padding.', 'It closes at the front, or looks good open.', { len: 'Waist', hex: '#4F78B0' }),
-  I('i-scoop', 'V neck tee', 'top', 'T-shirt', 'vneck', 'The same job as your crew necks, but it opens up your neckline. It also sits nicely under a jacket.', 'The V stops where you’re comfortable, even when you lean forward.', { neck: 'V', hex: '#26365C',
-    buy: [{ name: 'Slub Cotton V Neck T-Shirt', code: '485718', note: 'Light cotton that’s slightly see-through, with a deep V. It comes in navy, white, black, pink and more.', find: 'V NECK T-SHIRT' }] }),
-  I('i-wrap', 'V neck dress', 'dress', 'Dress', 'vneck', 'The V neck and gathered waist do all the work, so it’s an outfit in one piece.', 'The waist sits at your waist, not below it.', { neck: 'V', hex: '#C4152F', use: ['day', 'work'],
+  I('i-scoop', 'V neck tee', 'top', 'T-shirt', 'vneck', 'The same job as your crew necks, but it opens up your neckline. It also sits nicely under a jacket.', 'The V stops where you’re comfortable, even when you lean forward.', { neck: 'V', hex: '#1F5A44',
+    buy: [{ name: 'Slub Cotton V Neck T-Shirt', code: '485718', note: 'Light cotton that’s slightly see-through, with a deep V. It comes in dark green, navy, light blue, pink, white, black and more.', find: 'V NECK T-SHIRT' }] }),
+  I('i-wrap', 'V neck dress', 'dress', 'Dress', 'vneck', 'The V neck and gathered waist do all the work, so it’s an outfit in one piece.', 'The waist sits at your waist, not below it.', { neck: 'V', hex: '#C4152F', use: ['day', 'work'], summer: true,
     buy: [{ name: 'Linen Blend V Neck Dress', code: '483823', note: 'Short sleeves, in red or beige. It’s a warm weather one, so it may not be back until spring.', find: 'V NECK DRESS' }] }),
   I('i-highjean', 'Straight jeans', 'bottom', 'Jeans', 'highwaist', 'A high waist and a straight leg suit almost any top you tuck in.', 'You can sit down without them digging in.', { hex: '#4B73AE' }),
   I('i-skirt', 'Satin skirt', 'bottom', 'Skirt', 'highwaist', 'Wear it at your waist and it moves as you walk. It’s the quickest way to dress up a plain tee.', 'The hem lands at a slim part of your leg.', { fit: 'Wide', len: 'Long', hex: '#26365C', use: ['day', 'work'],
@@ -164,13 +164,21 @@ export const IDEAS = [
     buy: [{ name: 'Rayon Blouse', note: 'A soft shine with hidden buttons. It doesn’t crease easily and you can wash it at home.', page: 'u0000000056201' }] }),
   I('i-widetop', 'Wide neck knit', 'top', 'Knit', 'widetop', 'A wide neck brings the eye up to your shoulders and face.', 'It stays put when you lift your arms.', { neck: 'Scoop' }),
   I('i-fitted', 'Fitted top', 'top', 'Top', 'fitted', 'A close fit shows the shape you already have.', 'It’s smooth all the way round.', { neck: 'Scoop', fit: 'Close' }),
+  I('i-cardi', 'Red cardigan', 'top', 'Knit', 'vneck', 'It’s short and has a V neck, so it won’t hide your waist. Button it up as a top, or leave it open over a tee.', 'The buttons don’t pull across the front.', { neck: 'V', len: 'Waist', cardi: true, hex: '#C4152F', use: ['day', 'work'],
+    buy: [{ name: 'Smooth Cotton V Neck Cardigan', code: '482973', note: 'A short, relaxed cotton knit in red, green, grey, black and natural.', find: 'V NECK CARDIGAN' }] }),
+  I('i-shirt', 'Striped shirt', 'top', 'Shirt', '', 'Thin stripes run up and down, which makes a long line. It’s also a light layer over a white tee.', 'The shoulder seams don’t hang down your arms. Tuck in just the front.', { fit: 'Loose', pattern: 'Stripes', thin: true, hex: '#C9DDF3', hex2: '#3E6FB0', use: ['day', 'work'],
+    buy: [{ name: 'Extra Fine Cotton Striped Long Sleeve Shirt', code: '464805', note: 'A relaxed fit in blue or green stripes.', find: 'STRIPED LONG SLEEVE SHIRT' }] }),
+  I('i-puff', 'Short padded jacket', 'top', 'Hoodie', 'waistjacket', 'Properly warm, but it stops short, so your legs still look long. It’s made to go with wide pants.', 'You can zip it up over a knit and still move your arms.', { len: 'Waist', fit: 'Loose', quilt: true, hex: '#4E3426',
+    buy: [{ name: 'PUFFTECH Short Jacket', code: '479764', note: 'Light padding, a hood you can take off, and it copes with light rain. In dark brown, navy and natural.', find: 'PUFFTECH JACKET' }, { name: 'Windproof Fleece Reversible Full-Zip Hoodie', note: 'A softer one, if you don’t like padding.', page: 'u0000000056630' }] }),
+  I('i-flats', 'Black flats', 'shoe', 'Flats', '', 'A neat, dark shoe makes jeans and a tee look dressed up without heels.', 'Your heel stays in when you walk fast.', { hex: '#2B2B2E', use: ['day', 'work'],
+    buy: [{ name: 'T Strap Ballet Shoes', code: '479250', note: 'Black, with a buckle strap and a cushioned sole.', find: 'BALLET SHOES' }, { name: 'UNIQLO : C Square Flat Shoes', code: '482815', note: 'Soft and easy to wipe clean, in black, brown and dark brown. They run wide.', find: 'FLAT SHOES' }] }),
   I('a-flare', 'Flare leggings', 'bottom', 'Trousers', 'wideleg', 'Stretchy and close at the top, then wider at the ankle, which evens out your shoulders.', 'They stay up when you squat, and the hem clears your shoes.', { fit: 'Wide', hex: '#2B2B2E', use: ['active'],
     buy: [{ name: 'AIRism Soft Flare Leggings', note: 'The inside leg is about 73 to 76 cm, so check that against a pair you like.', page: 'u0000000053869' }] }),
   I('a-bra', 'V neck bra top', 'top', 'Top', 'vneck', 'The V neck opens up your top half, and the built-in cups mean one less layer.', 'Jump on the spot. If it doesn’t feel held, wear a sports bra under it.', { neck: 'V', sleeve: 'None', fit: 'Close', hex: '#26365C', use: ['active'],
     buy: [{ name: 'AIRism Active Sleeveless Bra Top', code: '464438', note: 'V at the front and scooped at the back, in navy, black, brown, purple and natural.', find: 'AIRISM ACTIVE BRA' }] }),
   I('a-zip', 'Light zip hoodie', 'top', 'Hoodie', '', 'A thin layer for walks. It keeps the sun off your arms, and you can wear it open.', 'It zips up without pulling. It’s a slim cut, so try a size up too.', { fit: 'Close', hex: '#FBFBF9', use: ['active'],
     buy: [{ name: 'Ultra Stretch AIRism UV Protection Full-Zip Hoodie', code: '483281', note: 'In white, black, light grey, dark brown, yellow and light blue.', find: 'AIRISM UV PROTECTION HOODIE' }] }),
-  I('a-shorts', 'Active shorts', 'bottom', 'Shorts', '', 'For hot days when long pants are too much. The slits at the sides let you move.', 'They don’t ride up when you walk fast.', { hex: '#4A4D55', use: ['active'],
+  I('a-shorts', 'Active shorts', 'bottom', 'Shorts', '', 'For hot days when long pants are too much. The slits at the sides let you move.', 'They don’t ride up when you walk fast.', { hex: '#4A4D55', use: ['active'], summer: true,
     buy: [{ name: 'Ultra Stretch Active Shorts', code: '483294', note: 'Quick to dry, with two side pockets and a zipped one, in dark grey, black, white and blue.', find: 'ULTRA STRETCH ACTIVE SHORTS' }] }),
 ];
 // The exact piece on Uniqlo Hong Kong's site, or a search there for ones like it.
@@ -188,6 +196,10 @@ const DOES = {
   'i-skimtop': (p) => ['Top', 'Shirt'].includes(p.type) && p.fit === 'Skims',
   'i-widetop': (p) => under(p) && p.neck === 'Scoop' && p.sleeve === 'Long',
   'i-fitted': (p) => under(p) && p.fit === 'Close',
+  'i-cardi': (p) => under(p) && p.sleeve === 'Long' && p.neck === 'V' && nearest(p.hex)[0] in HUE,
+  'i-shirt': (p) => p.type === 'Shirt' && p.pattern === 'Stripes',
+  'i-puff': (p) => p.type === 'Coat' || !!p.quilt,
+  'i-flats': (p) => p.kind === 'shoe' && ['Flats', 'Heels', 'Boots'].includes(p.type) && lum(p.hex) < 0.3,
   'a-flare': (p) => legs(p) && moves(p) && ['Wide', 'Slim'].includes(p.fit),
   'a-bra': (p) => under(p) && moves(p) && open(p) && p.sleeve === 'None',
   'a-zip': (p) => outer(p) && moves(p),
@@ -196,13 +208,26 @@ const DOES = {
 export function ideas(me, pieces, no, list, mode = '') {
   const yes = lists(me).yes, near = palette(me), mine = pieces.filter((p) => !p.sample || pieces.every((q) => q.sample));
   return IDEAS.filter((i) => (!mode || usesOf(i).includes(mode)) && (!me.shape || !i.rule || yes.includes(i.rule)) && !no.includes(i.id) && !list.includes(i.id) && !mine.some(DOES[i.id]))
-    .map((i, n) => ({ ...i, hex: i.hex || (near.length ? near[(n + 0) % Math.min(near.length, 4)][1] : ['#9C2A52', '#17757A', '#2747C7'][n % 3]) }));
+    .map((i, n) => ({ ...i, hex: i.hex || (near.length ? near[(n + 0) % Math.min(near.length, 4)][1] : ['#9C2A52', '#17757A', '#2747C7'][n % 3]) }))
+    .map((i) => { const r = judge(i, me, mine); return [i, adds(i, mine).length + (r.of ? r.goes / r.of : 0) - (i.summer && [10, 11, 0, 1, 2].includes(new Date().getMonth()) ? 2 : 0)]; }).sort((a, b) => b[1] - a[1]).map((x) => x[0]); // the most useful first, with summer clothes further back in winter
 }
-// Up to three pieces already in the closet that would go with an idea.
-export function goesWith(i, pieces) {
-  const want = i.kind === 'bottom' ? ['top', 'shoe'] : i.kind === 'dress' ? ['shoe'] : ['bottom', 'shoe'];
-  const rank = (k) => pieces.filter((p) => p.kind === k).map((p) => [{ calm: 2, good: 3, loud: 0 }[mood([i, p]).k] + (FEEL[p.feel] ?? 0) / 3, p]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
-  const a = rank(want[0]), b = want[1] ? rank(want[1]) : []; return [...a.slice(0, b.length ? 2 : 3), ...b.slice(0, a.length > 1 ? 1 : 2)].slice(0, 3);
+// What a new piece would bring that the closet hasn't got.
+const and = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+const grey = (h) => { const n = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return Math.max(...n) - Math.min(...n) < 18; };
+const shadeName = (p) => grey(p.hex) ? (lum(p.hex) > 0.88 ? 'white' : lum(p.hex) < 0.25 ? 'black' : 'grey') : nearest(p.hex)[0].toLowerCase(), NEUTRAL = (p) => grey(p.hex) || !(nearest(p.hex)[0] in HUE);
+export function adds(i, pieces) {
+  const active = !usesOf(i).includes('day') && usesOf(i).includes('active'), all = pieces.filter((p) => p.id !== i.id && (!active || moves(p))), tops = all.filter((p) => isTop(p) && !outer(p)), low = all.filter((p) => p.kind === 'bottom'), coats = all.filter(outer), shoes = all.filter((p) => p.kind === 'shoe'), out = [], when = active ? ' for active days' : '';
+  if (i.kind === 'dress' && !all.some((p) => p.kind === 'dress')) out.push(`You don’t have a dress${when} yet.`);
+  if (isTop(i) && !outer(i) && tops.length > 1) {
+    if (!NEUTRAL(i) && tops.every(NEUTRAL)) out.push(`Your tops are ${and([...new Set(tops.map(shadeName))].slice(0, 4))}, so this brings in some colour.`);
+    if (i.kind === 'top' && i.sleeve === 'Long' && !tops.some((p) => p.sleeve === 'Long')) out.push('None of your tops have long sleeves.');
+    if (open(i) && !tops.some(open)) out.push('None of your tops have an open neck.');
+  }
+  if (i.pattern && i.pattern !== 'Plain' && all.length > 3 && all.every((p) => !p.pattern || p.pattern === 'Plain')) out.push('Everything you have is plain, so this adds a pattern.');
+  if (i.kind === 'bottom' && low.length && !low.some((p) => p.type === i.type)) { if (i.type === 'Skirt') out.push('You don’t have a skirt yet.'); if (i.type === 'Shorts') out.push(`You don’t have any shorts${when}.`); }
+  if (outer(i)) { if (!coats.length) out.push(`You don’t have a jacket${when} yet.`); else if (i.type !== 'Denim jacket' && coats.every((p) => p.type === 'Denim jacket')) out.push('Your jackets are all denim.'); }
+  if (i.kind === 'shoe' && ['Flats', 'Heels', 'Boots'].includes(i.type) && shoes.length && !shoes.some(DOES['i-flats'])) out.push('You don’t have a smart, dark pair of shoes yet.');
+  return out;
 }
 const S = (id, name, kind, type, hex, x = {}) => ({ id, name, kind, type, hex, pattern: 'Plain', ...defaults(kind, type), sample: true, ...x });
 export const SAMPLES = [S('s1', 'Navy jacket', 'top', 'Jacket', '#26365C'), S('s2', 'Olive knit', 'top', 'Knit', '#6B7A3E'), S('s3', 'Stripy tee', 'top', 'T-shirt', '#FBFBF9', { pattern: 'Stripes' }), S('s4', 'Pink knit', 'top', 'Knit', '#EC82AC'), S('s5', 'Cream trousers', 'bottom', 'Trousers', '#EBD9B2'), S('s6', 'Blue jeans', 'bottom', 'Jeans', '#4B73AE'), S('s7', 'Black jeans', 'bottom', 'Jeans', '#2F2F33'), S('s8', 'White trainers', 'shoe', 'Trainers', '#FBFBF9'), S('s9', 'Red trainers', 'shoe', 'Trainers', '#D8432E'), S('s10', 'Black shoes', 'shoe', 'Flats', '#2F2F33')];
@@ -251,13 +276,11 @@ const LOOKS = [
   { id: 'dress', t: 'Just a dress', tip: 'The easiest one. Put it on and go.', is: (j, a) => !j && a.kind === 'dress' },
 ];
 const parts = (o) => [o.find(outer), o.find((p) => isTop(p) && !outer(p)), o.find((p) => p.kind === 'bottom'), o.find((p) => p.kind === 'shoe')];
-export function looks(me, pieces, seed = '', fresh = []) {
+export function looks(me, pieces, seed = '') {
   const bare = pieces.filter((p) => !outer(p)), all = [...outfits(bare), ...(pieces.some(outer) ? outfits(pieces) : [])], used = new Map(), seen = new Set(), out = [];
-  const put = (l, list, extra) => { const o = best(list.filter((x) => !seen.has(key(x))), me, 1, seed, used)[0]; if (o) { seen.add(key(o)); out.push({ id: l.id, t: l.t, tip: l.tip, ps: o, why: mood(o).why, ...extra }); } };
+  const put = (l, list) => { const o = best(list.filter((x) => !seen.has(key(x))), me, 1, seed, used)[0]; if (o) { seen.add(key(o)); out.push({ id: l.id, t: l.t, tip: l.tip, ps: o }); } };
   const order = [...LOOKS].sort((a, b) => hash(seed + a.id) - hash(seed + b.id)); if (!seed) order.splice(0, 99, ...LOOKS);
   for (const l of order) put(l, all.filter((o) => l.is(...parts(o))));
-  // Two more with something that isn't in the closet yet, from the ideas.
-  for (const i of fresh.slice(0, 2)) put({ id: 'new-' + i.id, t: 'With something new', tip: i.tip }, withPiece(i, pieces), { add: i });
   return out;
 }
 // Every outfit a piece could be part of.
@@ -272,5 +295,5 @@ export function judge(p, me, pieces) {
   const with_ = p.kind === 'dress' ? 'shoe' : p.kind === 'bottom' ? 'top' : 'bottom', others = mine.filter((q) => q.kind === with_ && !outer(q)), goes = others.filter((q) => PLAIN.includes(mood([p, q]).k)).length;
   const roomy = (q) => ['Wide', 'Barrel'].includes(q.fit), like = pieces.filter((q) => q.id !== p.id && q.kind === p.kind && q.type === p.type && dist(q.hex, p.hex) < 60 && (q.pattern || 'Plain') === (p.pattern || 'Plain') && q.neck === p.neck && (q.fit === p.fit || (roomy(q) && roomy(p))));
   let v = (p.kind === 'shoe' ? 1 : 0) + Math.min(good.length, 2) - tweak.length * 1.25; if (others.length) v += goes / others.length >= 0.5 ? 1 : goes ? 0 : -1.5; if (like.length) v -= 1.5;
-  return { k: v >= 1.75 ? 'yes' : v >= -0.5 ? 'maybe' : 'no', good, tweak, goes, of: others.length, with: with_, like: like.slice(0, 3), outfits: best(withPiece(p, mine), me, 3) };
+  return { k: v >= 1.75 ? 'yes' : v >= -0.5 ? 'maybe' : 'no', good, tweak, goes, of: others.length, with: with_, like: like.slice(0, 3), outfits: best(withPiece(p, mine), me, 3, p.id) };
 }
