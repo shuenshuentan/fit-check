@@ -223,3 +223,54 @@ export function readClothes(text) {
     return [p];
   });
 }
+
+// ---------- whole outfits
+const lightness = (p) => lum(p.hex), named = (p, ...n) => n.includes(nearest(p.hex)[0]), PLAIN = ['calm', 'good'];
+const together = (o) => Object.keys(USES).some((u) => o.every((p) => outer(p) || usesOf(p).includes(u)));
+const worth = (o, me) => { const m = mood(o); return { calm: 1, good: 2.5, loud: -4, flat: -2 }[m.k] + (m.v || 0) * 0.8 + o.reduce((v, p) => { const c = check(p, me); return v + (FEEL[p.feel] ?? 0) + (c.good.length - c.tweak.length) * 0.7; }, 0); };
+// The best few, each trying not to repeat the pieces of the ones before.
+function best(all, me, n, seed = '', used = new Map()) {
+  const step = Math.ceil(all.length / 1500) || 1, some = all.filter((o, i) => i % step === 0 && together(o) && PLAIN.includes(mood(o).k)).map((o) => [o, worth(o, me) + (seed ? (hash(seed + key(o)) % 100) / 28 : 0)]), out = [];
+  while (out.length < n && some.length) {
+    let top = -1e9, at = 0; some.forEach(([o, v], i) => { const w = v - o.reduce((t, p) => t + (used.get(p.id) || 0) * 1.6, 0); if (w > top) { top = w; at = i; } });
+    const o = some.splice(at, 1)[0][0]; o.forEach((p) => used.set(p.id, (used.get(p.id) || 0) + 1)); out.push(o);
+  }
+  return out;
+}
+// Each look is a way to put an outfit together. `is` gets the jacket, the top or dress, the bottoms and the shoes.
+const LOOKS = [
+  { id: 'jeans', t: 'White tee and jeans', tip: 'Tuck just the front of the tee in, so your waist shows.', is: (j, a, b) => !j && b?.type === 'Jeans' && (a.pattern || 'Plain') === 'Plain' && lightness(b) < 0.8 && lightness(a) > 0.85 },
+  { id: 'walk', t: 'Long walk', tip: 'Everything here moves with you. Take a layer for when you stop.', is: (j, a, b, s) => !j && [a, b, s].every((p) => p && usesOf(p).includes('active')) },
+  { id: 'jacket', t: 'Jacket weather', tip: 'Leave the jacket open, so the lighter top makes a long line down the middle.', is: (j, a) => j && lightness(a) > lightness(j) + 0.15 },
+  { id: 'earth', t: 'Earthy', tip: 'Keep everything else plain and let the colour of the bottoms do the work.', is: (j, a, b) => !j && b && named(b, 'Brown', 'Olive', 'Beige', 'Cream', 'Camel', 'Rust', 'Sage') },
+  { id: 'one', t: 'One colour, head to toe', tip: 'Different fabrics stop it looking like a uniform.', is: (j, a, b) => !j && b && dist(a.hex, b.hex) < 45 },
+  { id: 'warmcool', t: 'Tan with blue', tip: 'Roll the sleeves once. It shows your wrists and keeps it relaxed.', is: (j, a, b) => b && [j, a].some((p) => p && warmth(p.hex) > 0) && warmth(b.hex) < 0 },
+  { id: 'dark', t: 'Dark on top, light below', tip: 'The light half is what people notice, so pick the trousers you love most.', is: (j, a, b) => !j && b && lightness(a) < 0.3 && lightness(b) > 0.65 },
+  { id: 'denim', t: 'Double denim', tip: 'It works because one is clearly lighter than the other.', is: (j, a, b) => j && b && isDenim(j) && isDenim(b) },
+  { id: 'dinner', t: 'Out for dinner', tip: 'Add silver earrings or a chain and it’s dressed up.', is: (j, a, b, s) => (a.kind === 'dress' || (b && lightness(b) < 0.35)) && ['Flats', 'Heels', 'Boots'].includes(s?.type) && !(j && isDenim(j)) },
+  { id: 'dress', t: 'Just a dress', tip: 'The easiest one. Put it on and go.', is: (j, a) => !j && a.kind === 'dress' },
+];
+const parts = (o) => [o.find(outer), o.find((p) => isTop(p) && !outer(p)), o.find((p) => p.kind === 'bottom'), o.find((p) => p.kind === 'shoe')];
+export function looks(me, pieces, seed = '', fresh = []) {
+  const bare = pieces.filter((p) => !outer(p)), all = [...outfits(bare), ...(pieces.some(outer) ? outfits(pieces) : [])], used = new Map(), seen = new Set(), out = [];
+  const put = (l, list, extra) => { const o = best(list.filter((x) => !seen.has(key(x))), me, 1, seed, used)[0]; if (o) { seen.add(key(o)); out.push({ id: l.id, t: l.t, tip: l.tip, ps: o, why: mood(o).why, ...extra }); } };
+  const order = [...LOOKS].sort((a, b) => hash(seed + a.id) - hash(seed + b.id)); if (!seed) order.splice(0, 99, ...LOOKS);
+  for (const l of order) put(l, all.filter((o) => l.is(...parts(o))));
+  // Two more with something that isn't in the closet yet, from the ideas.
+  for (const i of fresh.slice(0, 2)) put({ id: 'new-' + i.id, t: 'With something new', tip: i.tip }, withPiece(i, pieces), { add: i });
+  return out;
+}
+// Every outfit a piece could be part of.
+function withPiece(p, pieces) {
+  const slot = (x) => outer(x) ? 'layer' : isTop(x) ? 'top' : x.kind, rest = pieces.filter((q) => q.id !== p.id && slot(q) !== slot(p) && !outer(q)); return outfits([p, ...rest]).filter((o) => o.includes(p));
+}
+
+// ---------- in a shop: would this suit me, and what would I wear it with?
+export function judge(p, me, pieces) {
+  const c = check(p, me), good = [...c.good], tweak = [...c.tweak], mine = pieces.filter((q) => q.id !== p.id && usesOf(q).some((u) => usesOf(p).includes(u)));
+  if (isTop(p) && palette(me).length && !suitsMe(p.hex, me) && nearest(p.hex)[0] in HUE) tweak.push('The colour isn’t one of your best ones near your face. Hold it up in daylight and see.');
+  const with_ = p.kind === 'dress' ? 'shoe' : p.kind === 'bottom' ? 'top' : 'bottom', others = mine.filter((q) => q.kind === with_ && !outer(q)), goes = others.filter((q) => PLAIN.includes(mood([p, q]).k)).length;
+  const roomy = (q) => ['Wide', 'Barrel'].includes(q.fit), like = pieces.filter((q) => q.id !== p.id && q.kind === p.kind && q.type === p.type && dist(q.hex, p.hex) < 60 && (q.pattern || 'Plain') === (p.pattern || 'Plain') && q.neck === p.neck && (q.fit === p.fit || (roomy(q) && roomy(p))));
+  let v = (p.kind === 'shoe' ? 1 : 0) + Math.min(good.length, 2) - tweak.length * 1.25; if (others.length) v += goes / others.length >= 0.5 ? 1 : goes ? 0 : -1.5; if (like.length) v -= 1.5;
+  return { k: v >= 1.75 ? 'yes' : v >= -0.5 ? 'maybe' : 'no', good, tweak, goes, of: others.length, with: with_, like: like.slice(0, 3), outfits: best(withPiece(p, mine), me, 3) };
+}

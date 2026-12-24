@@ -2,14 +2,14 @@
 import { checks, ring, blob, band, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
-import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes, outer, uniqlo, suitsMe } from './rules.js';
+import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, goesWith, SAMPLES, readClothes, outer, uniqlo, suitsMe, looks, judge } from './rules.js';
 
-const VERSION = 18; // the same number as in sw.js
+const VERSION = 19; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
-const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] } });
+const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] }, shop: [] });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
 let st; try { st = tidy(JSON.parse(localStorage.getItem(KEY)) || {}); } catch { st = fresh(); }
-let ui = { page: 'today', tab: 'colours', view: 'clothes', sheet: null, slide: {}, idea: 0, form: null }, saveBroken = false;
+let ui = { page: 'today', tab: 'colours', view: 'clothes', sheet: null, slide: {}, idea: 0, looks: false, shuffle: '', form: null }, saveBroken = false;
 let ready = !window.claude?.use, cloud = null, slow = false; // on claude.ai the closet has to arrive before anything is drawn or saved
 function save() { if (cloud) { cloud.save(st); return; } try { localStorage.setItem(KEY, JSON.stringify(st)); saveBroken = false; } catch { if (!saveBroken) say('Your phone is out of space, so that wasn’t saved.'); saveBroken = true; } }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -125,16 +125,17 @@ function advice() {
 const opts = (name, all, cur) => `<div class="opts" role="group" aria-label="${name}">${all.map((o) => `<button data-a="f" data-k="${name}" data-v="${o}" aria-pressed="${o === cur}">${name === 'kind' ? KINDS[o] : o}</button>`).join('')}</div>`;
 function formSheet() {
   const { p, edit, named } = ui.form, near = nearest(p.hex);
-  return `<div class="hero">${heroArt()}${p.photo ? `<img src="${p.photo}" alt="Your photo">` : ''}</div>
+  const shop = ui.form.shop;
+  return `${shop ? `<button class="snap" data-a="spot" aria-label="Your photo. Tap the clothes to pick up their colour"><img src="${ui.form.big}" alt="">${ui.form.spot ? `<i style="left:${ui.form.spot[0]}px;top:${ui.form.spot[1]}px;background:${p.hex}"></i>` : ''}</button>` : `<div class="hero">${heroArt()}${p.photo ? `<img src="${p.photo}" alt="Your photo">` : ''}</div>`}
   <div class="scroll" id="fs"><div class="b blue"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>${edit ? 'Change it' : 'What is it?'}</h2><label class="pill">${p.photo ? 'New photo' : 'Use a photo'}<input type="file" accept="image/*" id="photo"></label></div>
   ${opts('kind', Object.keys(KINDS), p.kind)}${TYPES[p.kind].length > 1 ? opts('type', TYPES[p.kind], p.type) : ''}
-  <h2>Colour</h2><div class="dots">${COLOURS.map((c) => `<button data-a="f" data-k="hex" data-v="${c[1]}" aria-label="${c[0]}" aria-pressed="${c[0] === near[0]}" style="background:${c[1]}"></button>`).join('')}</div>
+  <h2>Colour</h2>${shop ? '<p class="soft">Not right? Tap the clothes in the photo.</p>' : ''}<div class="dots">${COLOURS.map((c) => `<button data-a="f" data-k="hex" data-v="${c[1]}" aria-label="${c[0]}" aria-pressed="${c[0] === near[0]}" style="background:${c[1]}"></button>`).join('')}</div>
   <h2>Pattern</h2>${opts('pattern', PATTERNS, p.pattern)}</div>
   ${asks(p).length ? `<div class="b teal"><h2>How does it fit?</h2>${asks(p).map(([k, l, o]) => `<div class="ask"><span>${l}</span>${opts(k, o, p[k])}</div>`).join('')}</div>` : ''}
   <div class="b yellow"><h2>Wear it for</h2>${uses(p, 'fuse')}</div>
-  <div id="adv">${advice()}</div>
-  <div class="b purple fill"><label for="nm"><h2>Name</h2></label><input type="text" id="nm" maxlength="28" autocomplete="off" placeholder="${esc(autoName(p))}" value="${named ? esc(p.name) : ''}"></div></div>
-  <div class="go"><button class="big dim" style="flex:none" data-a="close">Cancel</button><button class="big" data-a="savepiece">${edit ? 'Save' : 'Save to closet'}</button></div>`;
+  ${shop ? '' : `<div id="adv">${advice()}</div>
+  <div class="b purple fill"><label for="nm"><h2>Name</h2></label><input type="text" id="nm" maxlength="28" autocomplete="off" placeholder="${esc(autoName(p))}" value="${named ? esc(p.name) : ''}"></div>`}</div>
+  <div class="go"><button class="big dim" style="flex:none" data-a="close">Cancel</button>${shop ? '<button class="big" data-a="judge">Will it suit me?</button>' : `<button class="big" data-a="savepiece">${edit ? 'Save' : 'Save to closet'}</button>`}</div>`;
 }
 // Shrinks a photo, and finds the main colour in the middle of it.
 async function readPhoto(file) {
@@ -146,26 +147,49 @@ async function readPhoto(file) {
     const w = Math.max(1, Math.round(c.width * 0.34)), h = Math.max(1, Math.round(c.height * 0.34)), d = x.getImageData(Math.round((c.width - w) / 2), Math.round((c.height - h) / 2), w, h).data, bins = {};
     for (let i = 0; i < d.length; i += 4) { const key = `${d[i] >> 5},${d[i + 1] >> 5},${d[i + 2] >> 5}`, b = bins[key] ||= [0, 0, 0, 0]; b[0]++; b[1] += d[i]; b[2] += d[i + 1]; b[3] += d[i + 2]; }
     const m = Object.values(bins).sort((a, b) => b[0] - a[0])[0];
-    return { photo: c.toDataURL('image/jpeg', 0.72), hex: toHex([m[1] / m[0], m[2] / m[0], m[3] / m[0]]) };
+    const j = Math.min(1, 1000 / Math.max(img.width, img.height)), l = document.createElement('canvas'); l.width = Math.round(img.width * j); l.height = Math.round(img.height * j); l.getContext('2d').drawImage(img, 0, 0, l.width, l.height);
+    return { photo: c.toDataURL('image/jpeg', 0.72), big: l.toDataURL('image/jpeg', 0.8), hex: toHex([m[1] / m[0], m[2] / m[0], m[3] / m[0]]) };
   } finally { URL.revokeObjectURL(url); }
 }
 
 // ---------- ideas
 function ideasPage() {
   const all = ideas(st.me, st.pieces, st.ideas.no, st.ideas.list, mode()), i = all[ui.idea % Math.max(all.length, 1)], saved = st.ideas.list.map((id) => IDEAS.find((x) => x.id === id)).filter(Boolean);
-  const mine = saved.length ? `<button class="pill dim" data-a="mylist">My list (${saved.length})</button>` : '';
-  if (!i) return `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div>${modes()}<div class="scroll"><div class="b green fill"><h1>That’s everything for now</h1><p class="soft">You’ve seen every idea ${mode() ? 'for ' + USES[mode()].toLowerCase() + ' wear' : 'that suits you'}, or you already have something like it.</p>${st.ideas.no.length ? '<button class="big" style="flex:none" data-a="again">Show the ones I skipped</button>' : ''}</div></div>`;
+  const n = saved.length + st.shop.length, mine = `<div class="r"><button class="pill ${ui.looks ? '' : 'dim'}" data-a="looks" aria-pressed="${ui.looks}">Outfits</button>${n ? `<button class="pill dim" data-a="mylist" aria-label="My list, ${n} saved">List (${n})</button>` : ''}</div>`;
+  const head = `<div class="bar ib">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div>${modes()}<div class="scroll"><label class="strip" aria-label="In a shop? Take a photo and see if it suits you">${plain(['SNAP IT IN A SHOP'], 62, '#C3B0F7', '#2E1270')}<input type="file" accept="image/*" id="snap"></label>`;
+  if (ui.looks) return head + looksHtml() + '</div>';
+  if (!i) return `${head}<div class="b green fill"><h1>That’s everything for now</h1><p class="soft">You’ve seen every idea ${mode() ? 'for ' + USES[mode()].toLowerCase() + ' wear' : 'that suits you'}, or you already have something like it.</p>${st.ideas.no.length ? '<button class="big" style="flex:none" data-a="again">Show the ones I skipped</button>' : ''}</div></div>`;
   const g = grounds([i])[0], fits = st.pieces.filter((p) => usesOf(p).some((u) => usesOf(i).includes(u))), go = goesWith(i, fits), gg = grounds(go, ['green']);
-  return `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div>${modes()}<div class="scroll"><div style="background:${g[0]};flex:none">${band(i, 270, g)}</div>
+  return `${head}<div style="background:${g[0]};flex:none">${band(i, 270, g)}</div>
   <div class="b orange"><h2>${st.me.shape ? 'Why it could suit you' : 'Why it’s useful'}</h2><p class="soft">${i.why}</p><p>Fit check: ${i.tip[0].toLowerCase() + i.tip.slice(1)}</p></div>
   ${shop(i)}<div class="b green fill">${go.length ? `<h2>Goes with your</h2><div class="with">${go.map((p, n) => `<div><div style="background:${gg[n][0]}">${icon(p, 80, 84)}</div>${esc(p.name)}</div>`).join('')}</div>` : '<h2>Goes with</h2><p class="soft">Add a few clothes and I’ll show you what it goes with.</p>'}</div></div>
   <div class="go in"><button class="big dim" data-a="ideano" data-v="${i.id}">Not for me</button><button class="big" data-a="ideayes" data-v="${i.id}">I’d wear it</button></div>`;
+}
+// Whole outfits, mostly from the closet, and a couple with something new.
+function looksHtml() {
+  const all = looks(st.me, now(), ui.shuffle, ideas(st.me, st.pieces, st.ideas.no, [], mode()).filter((i) => i.buy)), C = ['yellow', 'blue', 'pink', 'teal', 'orange', 'green'];
+  if (!all.length) return '<div class="b green fill"><h1>No outfits yet</h1><p class="soft">Add a top, bottoms and shoes, and I’ll put them together for you.</p></div>';
+  return all.map((l, n) => {
+    const ids = l.ps.map((p) => p.id), kept = st.sets.some((s) => same(s, ids));
+    return `<section>${figure(l.ps)}<div class="b ${C[n % 6]}"><h2>${l.t}</h2><p class="soft">${esc(l.ps.map((p) => p.name).join(', '))}</p><p class="soft">${l.add ? l.why : l.tip}</p>${l.add ? `<p>You don’t have the ${l.add.name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} yet.</p>` : ''}<div class="acts">${l.add ? `<a class="txt" href="${uniqlo(l.add.buy[0])}" target="_blank" rel="noopener">Find it at Uniqlo</a>${st.ideas.list.includes(l.add.id) ? '' : `<button class="txt" data-a="ideayes" data-v="${l.add.id}">Add to my list</button>`}` : `<button class="txt" data-a="puton" data-v="${ids.join('+')}">Wear it today</button><button class="txt" data-a="keep" data-v="${ids.join('+')}">${kept ? 'Remove from sets' : 'Keep as a set'}</button>`}</div></div></section>`;
+  }).join('') + '<div class="b ink"><button class="big" style="flex:none" data-a="shuffle">Show me others</button></div>';
+}
+// What I think of something in a shop.
+const SAID = { yes: [['YES', 'TRY IT'], '#C9EE7A', '#1D4628'], maybe: [['WORTH', 'TRYING'], '#FFD25E', '#132C91'], no: [['MAYBE', 'SKIP IT'], '#F0693E', '#430813'] };
+function judgeSheet() {
+  const p = ui.shop; if (!p) return ''; const r = judge(p, st.me, st.pieces), [t, bg, fg] = SAID[r.k], li = (a) => a.map((x) => `<p class="soft">${esc(x)}</p>`).join(''), saved = st.shop.some((x) => x.id === p.id);
+  return `<div class="said" style="background:${bg}">${ui.big || p.photo ? `<img src="${ui.big || p.photo}" alt="Your photo">` : `<div>${icon(p, 130, 150)}</div>`}${plain(t, 210, bg, fg, 226)}</div>
+  <div class="scroll">${r.like.length ? `<div class="b pink"><h2>You already have ${r.like.length > 1 ? 'some' : 'one'} like it</h2><div class="with">${r.like.map((q) => `<div><div style="background:${grounds([q], ['pink'])[0][0]}">${icon(q, 80, 84)}</div>${esc(q.name)}</div>`).join('')}</div></div>` : ''}
+  ${r.good.length ? `<div class="b green"><h2>Why it could work</h2>${li(r.good)}</div>` : ''}${r.tweak.length ? `<div class="b yellow"><h2>Check in the mirror</h2>${li(r.tweak)}</div>` : ''}
+  <div class="b blue"><h2>With your clothes</h2><p class="soft">${r.of ? `It goes with ${r.goes === r.of ? 'all' : r.goes || 'none'} of your ${r.of > 1 && r.goes < r.of ? r.of + ' ' : ''}${WORDS[r.with][1]}.${r.outfits.length ? ' I’d wear it like this.' : ''}` : `Add some ${WORDS[r.with][1]} to your closet and I’ll show you what it goes with.`}</p></div>${r.outfits.map((o) => figure(o)).join('')}
+  <div class="b ink fill"><p class="soft">This goes by your colours, your shape and what’s in your closet. If you try it on and love it, that counts for more.</p><button class="big dim" style="flex:none" data-a="later">${saved ? 'Remove from my list' : 'Save it to my list'}</button><button class="big dim" style="flex:none" data-a="gotit" data-v="${p.id}">I bought it</button></div></div>
+  <div class="go">${ui.form?.shop ? '<button class="big dim" data-a="back">Change it</button>' : ''}<button class="big" data-a="close">Done</button></div>`;
 }
 // Real pieces to look for, with a link to each.
 const shop = (i) => i.buy ? `<div class="b pink"><h2>At Uniqlo</h2>${i.buy.map((b) => `<div><p>${b.name}${b.code ? ` (${b.code})` : ''}</p><p class="soft">${b.note}</p><a class="txt" href="${uniqlo(b)}" target="_blank" rel="noopener">${b.page ? 'See it at Uniqlo' : 'Search for it at Uniqlo'}</a></div>`).join('')}${i.kind !== 'bottom' && palette(st.me).length && suitsMe(i.hex, st.me) ? `<p class="soft">${nearest(i.hex)[0]} is close to one of your colours.</p>` : ''}</div>` : '';
 function listSheet() {
   const saved = st.ideas.list.map((id) => ({ hex: '#9C2A52', ...IDEAS.find((x) => x.id === id) })).filter((x) => x.name), g = grounds(saved);
-  return `<div class="bar">${word('My list', 180, 56, '#fff', 1)}</div><div class="scroll">${saved.map((i, n) => `<div class="b" style="background:${g[n % 9][0]};color:${g[n % 9][1]};flex-direction:row;align-items:center">${icon(i, 84, 92)}<div style="flex:1"><h2>${i.name}</h2><div style="display:flex;gap:16px;flex-wrap:wrap">${i.buy ? `<a class="txt" href="${uniqlo(i.buy[0])}" target="_blank" rel="noopener">Uniqlo</a>` : ''}<button class="txt" data-a="bought" data-v="${i.id}">I got it</button><button class="txt" data-a="unlist" data-v="${i.id}">Remove</button></div></div></div>`).join('') || '<div class="b yellow"><h2>Nothing here yet</h2></div>'}</div><div class="go"><button class="big" data-a="close">Back</button></div>`;
+  return `<div class="bar">${word('My list', 180, 56, '#fff', 1)}</div><div class="scroll">${saved.map((i, n) => `<div class="b" style="background:${g[n % 9][0]};color:${g[n % 9][1]};flex-direction:row;align-items:center">${icon(i, 84, 92)}<div style="flex:1"><h2>${i.name}</h2><div style="display:flex;gap:16px;flex-wrap:wrap">${i.buy ? `<a class="txt" href="${uniqlo(i.buy[0])}" target="_blank" rel="noopener">Uniqlo</a>` : ''}<button class="txt" data-a="bought" data-v="${i.id}">I got it</button><button class="txt" data-a="unlist" data-v="${i.id}">Remove</button></div></div></div>`).join('') + st.shop.map((p) => { const s = grounds([p])[0]; return `<div class="b" style="background:${s[0]};color:${s[1]};flex-direction:row;align-items:center">${p.photo ? `<img src="${p.photo}" alt="" style="width:84px;height:92px;object-fit:cover">` : icon(p, 84, 92)}<div style="flex:1"><h2>${esc(p.name)}</h2><div style="display:flex;gap:16px;flex-wrap:wrap"><button class="txt" data-a="look" data-v="${p.id}">Look</button><button class="txt" data-a="gotit" data-v="${p.id}">I got it</button><button class="txt" data-a="unshop" data-v="${p.id}">Remove</button></div></div></div>`; }).join('') || '<div class="b yellow"><h2>Nothing here yet</h2></div>'}</div><div class="go"><button class="big" data-a="close">Back</button></div>`;
 }
 
 // ---------- me
@@ -200,11 +224,11 @@ function askYesterday() {
 
 // ---------- drawing the page
 const PAGES = { today: todayPage, closet: closetPage, ideas: ideasPage, me: mePage };
-function sheetHtml() { const s = ui.sheet; return s === 'why' ? whySheet() : s === 'form' ? formSheet() : s === 'list' ? listSheet() : s === 'felt' ? feltSheet() : byId(s) ? pieceSheet(s) : ''; }
+function sheetHtml() { const s = ui.sheet; return s === 'why' ? whySheet() : s === 'form' ? formSheet() : s === 'list' ? listSheet() : s === 'felt' ? feltSheet() : s === 'judge' ? judgeSheet() : byId(s) ? pieceSheet(s) : ''; }
 let shown = '', sheetShown = null;
 function draw() {
   const m = $('#app'); if (!ready) { m.innerHTML = waiting(); return; } if (!st.started) { m.innerHTML = welcome(); shown = ''; return; }
-  const was = m.querySelector('.page .scroll')?.scrollTop || 0, in1 = m.querySelector('.sheet .scroll')?.scrollTop || 0, at = ui.page + ui.tab + ui.view, html = ui.sheet ? sheetHtml() : ''; if (!html) ui.sheet = null;
+  const was = m.querySelector('.page .scroll')?.scrollTop || 0, in1 = m.querySelector('.sheet .scroll')?.scrollTop || 0, at = ui.page + ui.tab + ui.view + ui.looks + ui.shuffle, html = ui.sheet ? sheetHtml() : ''; if (!html) ui.sheet = null;
   const nav = `<nav>${[['today', 'Today'], ['closet', 'Closet'], ['ideas', 'Ideas'], ['me', 'Me']].map(([k, t]) => `<button data-a="go" data-v="${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${ui.page === k ? ring('#FFD25E') : ''}<span>${t}</span></button>`).join('')}</nav>`;
   if (!$('nav')) m.innerHTML = nav;
   m.innerHTML = `<div class="page" ${ui.sheet ? 'inert' : ''}>${PAGES[ui.page]()}</div>${nav.replace('<nav', ui.sheet ? '<nav inert' : '<nav')}${ui.sheet ? `<div class="sheet" role="dialog" aria-modal="true" ${ui.sheet === sheetShown ? 'style="animation:none"' : ''}>${html}</div>` : ''}`;
@@ -223,7 +247,7 @@ const DO = {
   undo() { $('#say').innerHTML = ''; undo?.(); undo = null; },
   hush() { $('#say').innerHTML = ''; },
   go(v) { ui.page = v; ui.sheet = null; draw(); },
-  close() { ui.sheet = null; ui.form = null; draw(); },
+  close() { ui.sheet = null; ui.form = null; ui.big = ''; draw(); },
   sheet(v) { ui.sheet = v; draw(); },
   start() { st.started = true; save(); navigator.storage?.persist?.(); ui.page = 'today'; startForm('top'); draw(); },
   samples() { st.started = true; st.pieces = SAMPLES.map((p) => ({ ...p })); st.on = { top: 's2', bottom: 's5', shoe: 's8', day: today() }; save(); draw(); },
@@ -245,7 +269,24 @@ const DO = {
   },
   use(k) { toggleUse(byId(ui.sheet), k); save(); draw(); },
   fuse(k) { toggleUse(ui.form.p, k); draw(); },
-  useset(v) { const s = st.sets[v].map(byId); if (mode() && !s.every((p) => outer(p) || usesOf(p).includes(mode()))) st.mode = ''; setOn(s); st.on.day = today(); ui.page = 'today'; save(); draw(); },
+  useset(v) { DO.puton(st.sets[v].join('+')); },
+  puton(v) { const s = v.split('+').map(byId); if (mode() && !s.every((p) => outer(p) || usesOf(p).includes(mode()))) st.mode = ''; setOn(s); st.on.day = today(); ui.page = 'today'; save(); draw(); },
+  keep(v) { const ids = v.split('+'), i = st.sets.findIndex((s) => same(s, ids)); if (i >= 0) st.sets.splice(i, 1); else st.sets.unshift(ids); save(); draw(); say(i >= 0 ? 'Removed from your sets.' : 'Kept. It’s in Closet, under Sets.'); },
+  looks() { ui.looks = !ui.looks; draw(); },
+  shuffle() { ui.shuffle = uid(); draw(); },
+  // Tapping the photo picks up the colour there.
+  async spot(v, k, e) {
+    const img = $('.snap img'), form = ui.form, r = img.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (!img.naturalWidth || !e.detail) return;
+    const s = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight), px = (x - (r.width - img.naturalWidth * s) / 2) / s, py = (y - (r.height - img.naturalHeight * s) / 2) / s, n = 9 / s, c = document.createElement('canvas'); c.width = c.height = 6;
+    const q = c.getContext('2d'); q.drawImage(img, px - n, py - n, n * 2, n * 2, 0, 0, 6, 6); const d = q.getImageData(0, 0, 6, 6).data, t = [0, 1, 2].map((i) => { let m = 0; for (let j = i; j < d.length; j += 4) m += d[j]; return m / 36; });
+    form.p.hex = toHex(t); form.spot = [x, y]; draw();
+  },
+  judge() { ui.form.p.name = formName(); ui.shop = { ...ui.form.p }; ui.big = ui.form.big; ui.sheet = 'judge'; draw(); },
+  back() { ui.sheet = 'form'; draw(); },
+  look(v) { ui.shop = st.shop.find((p) => p.id === v); ui.big = ''; ui.form = null; ui.sheet = 'judge'; draw(); },
+  later() { const p = ui.shop, has = st.shop.some((x) => x.id === p.id); st.shop = has ? st.shop.filter((x) => x.id !== p.id) : [cloud ? { ...p, photo: undefined } : p, ...st.shop].slice(0, 20); save(); draw(); say(has ? 'Taken off your list.' : 'It’s on your list, in Ideas.'); },
+  unshop(v) { const back = snap(); st.shop = st.shop.filter((p) => p.id !== v); save(); draw(); say('Removed.', back); },
+  gotit(v) { const p = { ...(st.shop.find((x) => x.id === v) || ui.shop), at: today() }; st.shop = st.shop.filter((x) => x.id !== v); if (!byId(p.id)) st.pieces.push(p); ui.sheet = null; ui.form = null; ui.big = ''; save(); draw(); say(`${p.name} is in your closet.`); },
   view() { ui.view = ui.view === 'sets' ? 'clothes' : 'sets'; draw(); },
   open(v) { ui.sheet = v; draw(); },
   add(v) { startForm(v); draw(); },
@@ -288,7 +329,7 @@ document.addEventListener('pointercancel', () => { if (from) { from.s.firstEleme
 document.addEventListener('click', (e) => {
   const s = e.target.closest('[data-slot]'); if (s) { if (!moved || !e.detail) change(s.dataset.slot, 1, !e.detail); moved = false; return; }
   if (moved) { moved = false; return; }
-  const b = e.target.closest('[data-a]'); if (b && !b.disabled) DO[b.dataset.a]?.(b.dataset.v, b.dataset.k);
+  const b = e.target.closest('[data-a]'); if (b && !b.disabled) DO[b.dataset.a]?.(b.dataset.v, b.dataset.k, e);
 });
 document.addEventListener('keydown', (e) => {
   const s = e.target.closest?.('[data-slot]'); if (s && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) change(s.dataset.slot, e.key === 'ArrowRight' ? 1 : -1, true);
@@ -297,8 +338,9 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('input', (e) => { if (e.target.id !== 'nm') return; ui.form.p.name = e.target.value; ui.form.named = !!e.target.value.trim(); const h = $('.hero .band'); if (h) h.outerHTML = heroArt(); });
 document.addEventListener('change', async (e) => {
   const f = e.target.files?.[0]; if (!f) return;
-  if (e.target.id === 'photo') { const form = ui.form; try { const r = await readPhoto(f); if (ui.form !== form) return; Object.assign(form.p, r); draw(); say(`Looks ${nearest(r.hex)[0].toLowerCase()} to me. Change it if I’m wrong.`); } catch { say('I couldn’t open that photo.'); } }
-  if (e.target.id === 'import') { try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.pieces)) throw 0; const back = snap(); st = tidy({ ...d, started: true, pieces: cleanPieces(d.pieces) }); save(); ui.page = 'closet'; draw(); say('Your copy is back.', back); } catch { say('That isn’t a Fit Check copy.'); } }
+  if (e.target.id === 'photo') { const form = ui.form; try { const r = await readPhoto(f); if (ui.form !== form) return; const { big, ...got } = r; Object.assign(form.p, got); if (form.shop) { form.big = big; form.spot = null; } draw(); say(`Looks ${nearest(r.hex)[0].toLowerCase()} to me. Change it if I’m wrong.`); } catch { say('I couldn’t open that photo.'); } }
+  if (e.target.id === 'snap') { try { const { big, ...got } = await readPhoto(f); startForm('top'); Object.assign(ui.form, { shop: true, big }); Object.assign(ui.form.p, got, { neck: 'Crew' }); draw(); } catch { say('I couldn’t open that photo.'); } }
+  if (e.target.id === 'import') { try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.pieces)) throw 0; const back = snap(); st = tidy({ ...d, started: true, pieces: cleanPieces(d.pieces), shop: cleanPieces(Array.isArray(d.shop) ? d.shop : []) }); save(); ui.page = 'closet'; draw(); say('Your copy is back.', back); } catch { say('That isn’t a Fit Check copy.'); } }
 });
 // Only keep what the app understands, so a damaged copy can't break it.
 function cleanPieces(a) { return a.filter((p) => p && typeof p === 'object' && KINDS[p.kind] && TYPES[p.kind].includes(p.type) && /^#[0-9a-f]{6}$/i.test(p.hex)).map(({ hex2, ...p }) => ({ ...p, id: /^[\w-]+$/.test(p.id) ? p.id : uid(), name: String(p.name || autoName(p)).slice(0, 28), use: usesOf(p), photo: /^data:image\/jpeg;base64,[\w+/=]+$/.test(p.photo) ? p.photo : undefined })); }

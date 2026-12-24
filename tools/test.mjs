@@ -53,4 +53,16 @@ const seen = []; for (let i = 0; i < 12; i++) seen.push(R.outfitKey(R.pick(R.SAM
 for (const p of [...R.SAMPLES, ...R.IDEAS.map((x) => ({ hex: '#9C2A52', ...x }))]) for (const h of { top: [130, 190, 304], dress: [250, 304, 420], bottom: [105, 155, 250], shoe: [65, 95, 150] }[p.kind]) {
   const ys = [...band(p, h, grounds([p])[0]).match(/<path d="([^"]*)"/)[1].matchAll(/[ML]-?[\d.]+ (-?[\d.]+)/g)].map((x) => +x[1]); assert.ok(Math.min(...ys) >= 11.9 && Math.max(...ys) <= h - 11.9, `${p.name} at ${h} touches the edge`);
 }
+// Whole outfits: no repeats, nothing that clashes, and pieces that aren't owned are pointed out.
+const mineAll = R.readClothes(JSON.stringify(BATCHES[0].clothes)).map((p, i) => ({ ...p, id: 'c' + i })), own = new Set(mineAll.map((p) => p.id));
+for (const seed of ['', 'a', 'b']) {
+  const all = R.looks(me, mineAll, seed, R.ideas(me, mineAll, [], []).filter((i) => i.buy)); assert.ok(all.length >= 8); assert.equal(new Set(all.map((l) => R.outfitKey(l.ps))).size, all.length);
+  for (const l of all) { assert.ok(!['loud', 'flat'].includes(R.mood(l.ps).k), l.t); const extra = l.ps.filter((p) => !own.has(p.id)); assert.deepEqual(extra.map((p) => p.id), l.add ? [l.add.id] : []); }
+}
+assert.deepEqual(R.looks(me, []), []);
+// In a shop.
+const J = (type, hex, x = {}) => R.judge({ id: 'new', kind: Object.keys(R.TYPES).find((k) => R.TYPES[k].includes(type)), type, hex, pattern: 'Plain', use: ['day'], ...R.defaults(Object.keys(R.TYPES).find((k) => R.TYPES[k].includes(type)), type), ...x }, me, mineAll);
+assert.equal(J('Knit', '#9C2A52', { neck: 'V' }).k, 'yes'); assert.equal(J('T-shirt', '#F2C230', { fit: 'Loose' }).k, 'no'); assert.equal(J('Coat', '#B98A4E').k, 'maybe');
+const twin = J('T-shirt', '#FBFBF9', { len: 'Waist', fit: 'Loose' }); assert.equal(twin.like.length, 2); assert.notEqual(twin.k, 'yes'); assert.ok(twin.outfits.length === 3 && twin.outfits.every((o) => o.some((p) => p.id === 'new')));
+assert.equal(R.judge({ id: 'n', kind: 'top', type: 'Knit', hex: '#9C2A52', ...R.defaults('top', 'Knit') }, me, []).of, 0);
 console.log('advice and drawings: all good');
