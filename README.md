@@ -1,6 +1,6 @@
 # Fit Check
 
-A phone app for getting dressed. Add your clothes, swipe each band to try outfits, and see what goes with what.
+An app for getting dressed, for iPhone and iPad. Add your clothes, swipe each band to try outfits, and see what goes with what.
 
 - **Today:** a top, bottoms and shoes, or a dress. Swipe or tap a band to change it. **Pick for me** chooses an outfit, and a different one each time you tap it. **+ Jacket** adds a jacket over the top for colder days. **See why** explains the match.
 - **Closet:** every piece, painted. Tap one to say what you wear it for. *Outfits* has the ones you keep, and more made from what's in there.
@@ -23,6 +23,6 @@ Opened from a normal web address, clothes, photos and answers stay on the phone.
 
 - `art.js` draws the letters, clothes and bands. `rules.js` holds the advice. `app.js` is the screens.
 - Bump `VERSION` in `sw.js` on every change.
-- Test with `node tools/test.mjs`, `node tools/smoke.cjs`, `node tools/cloud.cjs` and `node tools/filled.cjs`.
+- Test with `node tools/test.mjs`, `node tools/smoke.cjs`, `node tools/cloud.cjs`, `node tools/filled.cjs` and `node tools/sizes.cjs`.
 
 The text is set in Archivo. The painted letters are traced from Knewave. Both use the SIL Open Font License (`fonts/OFL.txt`).

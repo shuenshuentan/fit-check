@@ -178,7 +178,7 @@ export function band(p, h, ground, cls = '') {
   return `<svg class="band ${cls}" viewBox="0 0 390 ${r1(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:${bg}">${ink(text, fg)}<g transform="${art}">${garment(p)}</g></svg>`;
 }
 // A band with only painted words in it, such as ADD SHOES.
-export function plain(rows, h, bg, fg, w = 390, fit = 'slice') {
-  const pad = w > 200 ? 16 : 9, hh = (h - pad * 1.4) / rows.length;
-  return `<svg class="band" viewBox="0 0 ${w} ${r1(h)}" preserveAspectRatio="xMidYMid ${fit}" aria-hidden="true" style="background:${bg}">${ink(rows.map((t, i) => line(clean(t), pad, pad * 0.7 + i * hh + 2, w - pad * 2, hh - 5, i + 1)).join(''), fg, w > 200 ? 2.4 : 1.6)}</svg>`;
+export function plain(rows, h, bg, fg, w = 390, fit = 'slice', most = 1e4) { // `most` stops the words stretching on a wide screen
+  const pad = w > 200 ? 16 : 9, room = Math.min(w - pad * 2, most), hh = (h - pad * 1.4) / rows.length;
+  return `<svg class="band" viewBox="0 0 ${w} ${r1(h)}" preserveAspectRatio="xMidYMid ${fit}" aria-hidden="true" style="background:${bg}">${ink(rows.map((t, i) => line(clean(t), (w - room) / 2, pad * 0.7 + i * hh + 2, room, hh - 5, i + 1)).join(''), fg, w > 200 ? 2.4 : 1.6)}</svg>`;
 }

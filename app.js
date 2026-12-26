@@ -4,7 +4,7 @@ import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, adds, SAMPLES, readClothes, outer, uniqlo, suitsMe, looks, judge } from './rules.js';
 
-const VERSION = 20; // the same number as in sw.js
+const VERSION = 21; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] }, shop: [] });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -53,10 +53,22 @@ function newDay() {
 }
 const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 const wornToday = (o) => st.wears.find((w) => w.day === today() && same(w.ids, list(o).map((p) => p.id)));
-function size() { const m = $('#app'), w = Math.min(m.clientWidth || 390, 520), h = m.clientHeight || 844, safe = parseFloat(getComputedStyle(m).paddingTop) || 0, n = $('nav')?.offsetHeight || 62; return (h - safe - n - 134 - (inUse().length > 1 ? 62 : 0)) * 390 / w; }
+// How the page is laid out. Narrow screens stack everything. An iPad held upright gets the same, wider, and anything
+// wide and short gets the tabs down the left and, on Today, the words and buttons down the right.
+function room() {
+  const m = $('#app'), css = getComputedStyle(m), w = (m.clientWidth || 390) - (parseFloat(css.paddingLeft) || 0) - (parseFloat(css.paddingRight) || 0), h = (m.clientHeight || 844) - (parseFloat(css.paddingTop) || 0), wide = w >= 700 || (w >= 560 && w / h > 1.3), side = wide && w / h > 0.9, rail = side ? (h < 560 ? 92 : 116) : 0;
+  return { h, wide, side, rail, panel: side ? Math.round(Math.max(310, Math.min(w * 0.33, 440))) : 0, page: w - rail, sheet: wide ? Math.min(620, w) : w, roomy: side && h >= 640 };
+}
+function lay() {
+  const r = room(), c = document.documentElement; for (const k of ['wide', 'side', 'roomy']) c.classList.toggle(k, r[k]); c.classList.toggle('tablet', r.wide && r.h >= 640);
+  c.style.setProperty('--rail', r.rail + 'px'); c.style.setProperty('--panel', r.panel + 'px');
+}
+function size() { // how tall Today's bands are together, if they were 390 wide
+  const r = room(), top = inUse().length > 1 ? 62 : 0; return r.side ? r.h * 390 / (r.page - r.panel) : (r.h - ($('nav')?.offsetHeight || 62) - (r.wide ? 104 : 134) - top) * 390 / r.page;
+}
 const SAYS = { calm: 'Very calm', good: 'Good match', loud: 'Bit loud', flat: 'Bit flat' };
 function todayPage() {
-  const o = wearing(), H = Math.max(360, size()), dress = o.top?.kind === 'dress', part = o.layer ? (dress ? { layer: 0.3, top: 0.5, shoe: 0.2 } : { layer: 0.265, top: 0.265, bottom: 0.285, shoe: 0.185 }) : dress ? { top: 0.787, shoe: 0.213 } : { top: 0.432, bottom: 0.355, shoe: 0.213 };
+  const o = wearing(), H = Math.max(300, size()), side = room(), dress = o.top?.kind === 'dress', part = o.layer ? (dress ? { layer: 0.3, top: 0.5, shoe: 0.2 } : { layer: 0.265, top: 0.265, bottom: 0.285, shoe: 0.185 }) : dress ? { top: 0.787, shoe: 0.213 } : { top: 0.432, bottom: 0.355, shoe: 0.213 };
   const hs = Object.fromEntries(Object.entries(part).map(([k, v]) => [k, H * v]));
   const have = list(o), g = grounds(have), ground = Object.fromEntries(have.map((p, i) => [p.id, g[i]])), spare = GROUND.filter((x) => !g.some((y) => y[2] === x[2]));
   const slot = (k, i) => {
@@ -66,17 +78,18 @@ function todayPage() {
   };
   const worn = whole(o) && wornToday(o), m = whole(o) ? mood(list(o)).k : '', text = worn ? 'Looking good' : SAYS[m] || 'Nearly there';
   return `${modes()}<div class="bands">${o.layer ? slot('layer') : ''}${slot('top', 0)}${slot('bottom', 1)}${slot('shoe', 2)}</div>
-  <div class="verdict"><div class="top"><button class="why" data-a="why" ${whole(o) ? '' : 'disabled'} aria-label="${text}. See why"><b>${text}</b>${whole(o) ? '<span>See why</span>' : ''}</button><button class="pill ${o.layer ? 'on' : 'dim'}" data-a="layer" aria-pressed="${!!o.layer}">${o.layer ? 'Jacket off' : '+ Jacket'}</button></div>${whole(o) ? `<div class="do"><button class="big check" data-a="another" aria-label="Pick for me">${checks(8, 3, 40)}${word('Pick for me', 226, 54, '#430813', 1, '', 2.6)}</button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
+  ${side.roomy ? `<div class="scroll reasons">${whole(o) ? reasons(o) : ''}</div>` : ''}<div class="verdict"><div class="top"><button class="why" data-a="why" ${whole(o) && !side.roomy ? '' : 'disabled'} aria-label="${text}${side.roomy ? '' : '. See why'}"><b>${text}</b>${whole(o) && !side.roomy ? '<span>See why</span>' : ''}</button><button class="pill ${o.layer ? 'on' : 'dim'}" data-a="layer" aria-pressed="${!!o.layer}">${o.layer ? 'Jacket off' : '+ Jacket'}</button></div>${whole(o) ? `<div class="do"><button class="big check" data-a="another" aria-label="Pick for me">${checks(8, 3, 40)}${word('Pick for me', 226, 54, '#430813', 1, '', 2.6)}</button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
 }
-function whySheet() {
-  const o = wearing(), ps = list(o), m = mood(ps), good = [], tweak = []; ps.forEach((p) => { const c = check(p, st.me); good.push(...c.good); tweak.push(...c.tweak); });
+// Why an outfit works. On a wide screen it sits next to the outfit, and otherwise it has its own sheet.
+function reasons(o) {
+  const ps = list(o), m = mood(ps), good = [], tweak = []; ps.forEach((p) => { const c = check(p, st.me); good.push(...c.good); tweak.push(...c.tweak); });
   const k = outfitKey(ps), set = st.sets.some((s) => [...s].sort().join('+') === k), li = (a) => [...new Set(a)].map((t) => `<p class="soft">${esc(t)}</p>`).join('');
-  return `${figure(ps)}<div class="scroll"><div class="b ${m.k === 'loud' || m.k === 'flat' ? 'orange' : 'green'}"><h2>${SAYS[m.k]}</h2>${[m.why, ...(m.more || [])].map((t) => `<p class="soft">${t}</p>`).join('')}</div>
+  return `<div class="b ${m.k === 'loud' || m.k === 'flat' ? 'orange' : 'green'}"><h2>${m.k === 'loud' || m.k === 'flat' ? 'What’s off' : 'Why it works'}</h2>${[m.why, ...(m.more || [])].map((t) => `<p class="soft">${t}</p>`).join('')}</div>
   ${good.length ? `<div class="b blue"><h2>Works on you</h2>${li(good)}</div>` : ''}${tweak.length ? `<div class="b yellow"><h2>Worth a tweak</h2>${li(tweak)}</div>` : ''}
   ${!palette(st.me).length && !good.length && !tweak.length ? '<div class="b blue"><h2>Does it suit me?</h2><p class="soft">Tell me your colours on the Me page, and I’ll say.</p></div>' : ''}
-  <div class="b ink"><button class="big dim" data-a="another" style="flex:none">Pick another outfit for me</button><button class="big dim" data-a="set" style="flex:none">${set ? 'Stop keeping it' : 'Keep this outfit'}</button></div></div>
-  <div class="go"><button class="big" data-a="close">Back</button></div>`;
+  <div class="b ink"><button class="big dim" data-a="set" style="flex:none">${set ? 'Stop keeping it' : 'Keep this outfit'}</button></div>`;
 }
+const whySheet = () => { const o = wearing(); return `${figure(list(o))}<div class="scroll">${reasons(o)}</div><div class="go"><button class="big dim" data-a="another">Pick another</button><button class="big" data-a="close">Back</button></div>`; };
 const figure = (ps, fresh) => { const g = grounds(ps); return `<div class="set" style="background:linear-gradient(90deg,${ps.map((p, i) => `${g[i][0]} ${i * 100 / ps.length}% ${(i + 1) * 100 / ps.length}%`).join(',')});flex:none">${ps.map((p) => p.id === fresh ? `<span>${icon(p, 100, 112)}<b>New</b></span>` : icon(p, 100, 112)).join('')}</div>`; };
 
 // ---------- closet
@@ -87,23 +100,24 @@ function closetPage() {
   if (sets) {
     const all = st.sets.map((ids, i) => [ids.map(byId).filter(Boolean), i]).filter(([ps, i]) => ps.length === st.sets[i].length);
     html = all.map(([ps, i]) => `<button data-a="useset" data-v="${i}" aria-label="Wear ${esc(ps.map((p) => p.name).join(', '))}">${figure(ps)}</button>`).join('') ;
-    if (html) html = `<div class="b ink"><h2>Kept</h2></div>${html}<div class="b ink"><h2>More from your closet</h2></div>`;
+    if (html) html = `<div class="b ink all"><h2>Kept</h2></div>${html}<div class="b ink all"><h2>More from your closet</h2></div>`;
     html += looksHtml();
   } else {
     if (sample) html += '<div class="note"><span class="soft">These are sample clothes.</span><button class="pill" data-a="nosample">Remove</button></div>';
-    let last = []; html += '<div class="grid">';
+    const page = room().page, cols = page < 700 ? 2 : Math.min(6, Math.round(page / 250));
+    let last = []; html += `<div class="grid" style="grid-template-columns:repeat(${cols},1fr)">`;
     for (const [k, label] of [['top', 'TOPS'], ['layer', 'JACKETS'], ['bottom', 'BOTTOMS'], ['shoe', 'SHOES']]) {
-      const ps = row(k), odd = ps.length % 2;
+      const ps = row(k), left = (cols - ps.length % cols) % cols;
       ps.forEach((p) => { const g = grounds([p], last)[0]; last = [...last, g[2]].slice(-3); html += `<button data-a="open" data-v="${p.id}" aria-label="${esc(p.name)}">${band(p, TALL[k], g)}</button>`; });
-      html += `<button class="${odd ? '' : 'full'}" data-a="add" data-v="${k}" aria-label="Add ${label.toLowerCase()}">${odd ? plain(['+ ADD', label], TALL[k] / 2, '#141414', '#fff', 195) : plain(['+ ADD ' + label], 84, '#141414', '#fff')}</button>`;
+      html += `<button style="grid-column:span ${left || cols}" data-a="add" data-v="${k}" aria-label="Add ${label.toLowerCase()}">${left ? plain(left > 2 ? ['+ ADD ' + label] : ['+ ADD', label], TALL[k] / 2, '#141414', '#fff', 195 * left, cols > 2 ? 'meet' : 'slice', 330) : plain(['+ ADD ' + label], cols > 2 ? 60 : 84, '#141414', '#fff', 195 * cols, 'slice', 330)}</button>`;
     }
     html += '</div>';
   }
-  return `<div class="bar">${word('Closet', 178, 56, '#fff', 0)}<div class="r"><button class="pill ${sets ? '' : 'dim'}" data-a="view" aria-pressed="${sets}">Outfits</button><button class="pill" data-a="add" data-v="top">Add</button></div></div>${modes()}<div class="scroll">${html}</div>`;
+  return `<div class="bar">${word('Closet', 178, 56, '#fff', 0)}<div class="r"><button class="pill ${sets ? '' : 'dim'}" data-a="view" aria-pressed="${sets}">Outfits</button><button class="pill" data-a="add" data-v="top">Add</button></div></div>${modes()}<div class="scroll ${sets ? 'looks' : ''}">${html}</div>`;
 }
 function pieceSheet(id) {
   const p = byId(id), n = st.wears.filter((w) => w.ids.includes(id)).length, c = check(p, st.me);
-  return `<div class="scroll">${band(p, 304, grounds([p])[0])}<div class="b blue"><h2>Wear it for</h2>${uses(p, 'use')}</div>
+  return `<div class="scroll">${band(p, room().wide ? 190 : 304, grounds([p])[0])}<div class="b blue"><h2>Wear it for</h2>${uses(p, 'use')}</div>
   ${c.good.length || c.tweak.length ? `<div class="b ${c.tweak.length ? 'yellow' : 'green'}">${[...c.good, ...c.tweak].map((t) => `<p class="soft">${esc(t)}</p>`).join('')}</div>` : ''}
   ${p.photo ? `<img src="${p.photo}" alt="Your photo of it" style="width:100%;max-height:340px;object-fit:cover">` : ''}
   <div class="b ink"><p class="soft">${n ? `Worn ${n === 1 ? 'once' : n + ' times'}.` : 'Not worn yet.'}</p><button class="txt" data-a="remove" data-v="${id}">Remove from closet</button></div></div>
@@ -118,7 +132,7 @@ function startForm(k, p) {
 }
 const autoName = (p) => `${nearest(p.hex)[0]} ${p.type === 'Trousers' || p.type === 'Jeans' ? p.type : p.type === 'T-shirt' ? 'tee' : p.type.toLowerCase()}`.replace(/ (\w)/, (_, c) => ' ' + c.toLowerCase());
 const formName = () => { const { p, named } = ui.form; return named && p.name?.trim() ? p.name.trim() : autoName(p); };
-function heroArt() { const p = { ...ui.form.p, name: formName() }; return band(p, 252, grounds([p])[0]); }
+function heroArt() { const p = { ...ui.form.p, name: formName() }; return band(p, 252 * 390 / room().sheet, grounds([p])[0]); }
 function advice() {
   const p = ui.form.p, c = check(p, st.me);
   if (!c.good.length && !c.tweak.length) return '';
@@ -159,13 +173,13 @@ const goesLine = (r) => r.of ? `It goes with ${r.goes === r.of ? 'all' : r.goes 
 function ideasPage() {
   const all = ideas(st.me, st.pieces, st.ideas.no, st.ideas.list, mode()), i = all[ui.idea % Math.max(all.length, 1)], saved = st.ideas.list.map((id) => IDEAS.find((x) => x.id === id)).filter(Boolean);
   const n = saved.length + st.shop.length, mine = n ? `<button class="pill dim" data-a="mylist">My list (${n})</button>` : '';
-  const head = `<div class="bar ib">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div>${modes()}<div class="scroll"><label class="strip" aria-label="In a shop? Take a photo and see if it suits you">${plain(['SNAP IT IN A SHOP'], 62, '#C3B0F7', '#2E1270')}<input type="file" accept="image/*" id="snap"></label>`;
+  const head = `<div class="bar ib">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div>${modes()}<div class="scroll"><label class="strip" aria-label="In a shop? Take a photo and see if it suits you">${plain(['SNAP IT IN A SHOP'], 62, '#C3B0F7', '#2E1270', 390, 'meet')}<input type="file" accept="image/*" id="snap"></label>`;
   if (!i) return `${head}<div class="b green fill"><h1>That’s everything for now</h1><p class="soft">You’ve seen every idea ${mode() ? 'for ' + USES[mode()].toLowerCase() + ' wear' : 'that suits you'}, or you already have something like it.</p>${st.ideas.no.length ? '<button class="big" style="flex:none" data-a="again">Show the ones I skipped</button>' : ''}</div></div>`;
   const g = grounds([i])[0], r = judge(i, st.me, st.pieces), why = adds(i, st.pieces);
-  return `${head}<div style="background:${g[0]};flex:none">${band(i, 270, g)}</div>
-  <div class="b green"><h2>What it adds</h2>${why.map((t) => `<p class="soft">${t}</p>`).join('')}<p class="soft">${goesLine(r)}</p></div>${r.outfits.map((o) => figure(o, i.id)).join('')}
-  <div class="b orange"><h2>${st.me.shape ? 'Why it could suit you' : 'Why it’s useful'}</h2><p class="soft">${i.why}</p><p>Fit check: ${i.tip[0].toLowerCase() + i.tip.slice(1)}</p></div>
-  ${shop(i)}</div>
+  const art = `<div style="background:${g[0]};flex:none">${band(i, 270, g)}</div>`, worn = r.outfits.map((o) => figure(o, i.id)).join('');
+  const add = `<div class="b green"><h2>What it adds</h2>${why.map((t) => `<p class="soft">${t}</p>`).join('')}<p class="soft">${goesLine(r)}</p></div>`;
+  const suits = `<div class="b orange"><h2>${st.me.shape ? 'Why it could suit you' : 'Why it’s useful'}</h2><p class="soft">${i.why}</p><p>Fit check: ${i.tip[0].toLowerCase() + i.tip.slice(1)}</p></div>${shop(i)}`;
+  return `${head}${room().page >= 700 ? `<div class="duo"><div>${art}${worn}</div><div>${add}${suits}</div></div>` : art + add + worn + suits}</div>
   <div class="go in"><button class="big dim" data-a="ideano" data-v="${i.id}">Not for me</button><button class="big" data-a="ideayes" data-v="${i.id}">I’d wear it</button></div>`;
 }
 // Whole outfits from the closet.
@@ -175,13 +189,13 @@ function looksHtml() {
   return all.map((l, n) => {
     const ids = l.ps.map((p) => p.id), kept = st.sets.some((s) => same(s, ids));
     return `<section>${figure(l.ps)}<div class="b ${C[n % 6]}"><h2>${l.t}</h2><p class="soft">${esc(l.ps.map((p) => p.name).join(', '))}</p><p class="soft">${l.tip}</p><div class="acts"><button class="txt" data-a="puton" data-v="${ids.join('+')}">Wear it today</button><button class="txt" data-a="keep" data-v="${ids.join('+')}">${kept ? 'Stop keeping it' : 'Keep it'}</button></div></div></section>`;
-  }).join('') + '<div class="b ink"><button class="big" style="flex:none" data-a="shuffle">Show me others</button></div>';
+  }).join('') + '<div class="b ink all"><button class="big" style="flex:none" data-a="shuffle">Show me others</button></div>';
 }
 // What I think of something in a shop.
 const SAID = { yes: [['YES', 'TRY IT'], '#C9EE7A', '#1D4628'], maybe: [['WORTH', 'TRYING'], '#FFD25E', '#132C91'], no: [['MAYBE', 'SKIP IT'], '#F0693E', '#430813'] };
 function judgeSheet() {
   const p = ui.shop; if (!p) return ''; const r = judge(p, st.me, st.pieces), more = adds(p, st.pieces), [t, bg, fg] = SAID[r.k], li = (a) => a.map((x) => `<p class="soft">${esc(x)}</p>`).join(''), saved = st.shop.some((x) => x.id === p.id);
-  return `<div class="said" style="background:${bg}">${ui.big || p.photo ? `<img src="${ui.big || p.photo}" alt="Your photo">` : `<div>${icon(p, 130, 150)}</div>`}${plain(t, 210, bg, fg, 226)}</div>
+  return `<div class="said" style="background:${bg}">${ui.big || p.photo ? `<img src="${ui.big || p.photo}" alt="Your photo">` : `<div>${icon(p, 130, 150)}</div>`}${plain(t, 210, bg, fg, Math.round(room().sheet * 0.58))}</div>
   <div class="scroll">${r.like.length ? `<div class="b pink"><h2>You already have ${r.like.length > 1 ? 'some' : 'one'} like it</h2><div class="with">${r.like.map((q) => `<div><div style="background:${grounds([q], ['pink'])[0][0]}">${icon(q, 80, 84)}</div>${esc(q.name)}</div>`).join('')}</div></div>` : ''}
   ${r.good.length + more.length ? `<div class="b green"><h2>Why it could work</h2>${li([...more, ...r.good])}</div>` : ''}${r.tweak.length ? `<div class="b yellow"><h2>Check in the mirror</h2>${li(r.tweak)}</div>` : ''}
   <div class="b blue"><h2>With your clothes</h2><p class="soft">${goesLine(r)}</p></div>${r.outfits.map((o) => figure(o, p.id)).join('')}
@@ -205,17 +219,17 @@ function colours() {
 function mePage() {
   const tab = (k, t) => `<button class="pill ${ui.tab === k ? '' : 'dim'}" data-a="tab" data-v="${k}" aria-pressed="${ui.tab === k}">${t}</button>`;
   const body = ui.tab === 'more' ? more() : colours();
-  return `<div class="bar">${word('Me', 84, 56, '#fff', 2)}<div class="r">${tab('colours', 'Colours')}${tab('more', 'More')}</div></div><div class="scroll">${body}</div>`;
+  return `<div class="bar">${word('Me', 84, 56, '#fff', 2)}<div class="r">${tab('colours', 'Colours')}${tab('more', 'More')}</div></div><div class="scroll blocks">${body}</div>`;
 }
-const more = () => `<div class="b yellow"><h2>Keep a copy</h2><p class="soft">${cloud ? 'Your clothes are saved in your own Claude account, and only you can see them. You can keep a copy too.' : 'Your clothes are saved only on this phone. Save a copy now and then, in case you lose it.'}</p><button class="big" style="flex:none" data-a="export">Save a copy</button><label class="pill" style="height:54px;border-radius:27px">Bring one back<input type="file" accept="application/json,.json" id="import"></label></div>
+const more = () => `<div class="b yellow"><h2>Keep a copy</h2><p class="soft">${cloud ? 'Your clothes are saved in your own Claude account, and only you can see them. You can keep a copy too.' : 'Your clothes are saved only on this device. Save a copy now and then, or to bring your clothes to another one.'}</p><button class="big" style="flex:none" data-a="export">Save a copy</button><label class="pill" style="height:54px;border-radius:27px">Bring one back<input type="file" accept="application/json,.json" id="import"></label></div>
   <div class="b blue"><h2>Paste a list of clothes</h2><p class="soft">If Claude has written your clothes out for you, paste them here.</p><textarea id="paste" aria-label="List of clothes"></textarea><button class="big" style="flex:none" data-a="paste">Add them</button></div>
-  ${window.claude?.use ? '<div class="b green fill"><h2>Lots to add?</h2><p class="soft">Send Claude photos or a list in your Fit Check chat. They’ll show up in your closet.</p></div>' : '<div class="b green fill"><h2>On your iPhone</h2><p class="soft">Open this page in Safari, tap Share, then Add to Home Screen. It works without internet after that.</p><p class="soft">Version ' + VERSION + '</p></div>'}`;
+  ${window.claude?.use ? '<div class="b green fill"><h2>Lots to add?</h2><p class="soft">Send Claude photos or a list in your Fit Check chat. They’ll show up in your closet.</p></div>' : '<div class="b green fill"><h2>On your iPhone or iPad</h2><p class="soft">Open this page in Safari, tap Share, then Add to Home Screen. It works without internet after that.</p><p class="soft">Version ' + VERSION + '</p></div>'}`;
 
 // ---------- first time, and yesterday
 const hello = () => `<div class="bands hi">${plain(['FIT'], 250, '#A9C3F5', '#132C91', 390, 'meet')}${plain(['CHECK'], 230, '#F0693E', '#430813', 390, 'meet')}</div>`;
 const waiting = () => `<div class="page">${hello()}<div class="b green" style="padding-bottom:calc(var(--low) + 18px)"><p class="soft">${slow ? 'Still trying to reach your clothes. Check your internet.' : 'Getting your clothes…'}</p></div></div>`;
-const welcome = () => `<div class="page">${hello()}
-  <div class="b green"><h1>See what goes with what.</h1><p class="soft">Add your clothes, then swipe each band to try outfits.</p></div><div class="b ink" style="padding-bottom:calc(var(--low) + 18px)"><button class="big" style="flex:none" data-a="start">Start with my clothes</button><button class="big dim" style="flex:none" data-a="samples">Try it with sample clothes</button></div></div>`;
+const welcome = () => `<div class="page hey">${hello()}
+  <div><div class="b green"><h1>See what goes with what.</h1><p class="soft">Add your clothes, then swipe each band to try outfits.</p></div><div class="b ink" style="padding-bottom:calc(var(--low) + 18px)"><button class="big" style="flex:none" data-a="start">Start with my clothes</button><button class="big dim" style="flex:none" data-a="samples">Try it with sample clothes</button></div></div></div>`;
 function feltSheet() {
   const w = st.wears.find((x) => x.id === ui.felt); if (!w) return ''; const ps = w.ids.map(byId).filter(Boolean);
   return `${figure(ps)}<div class="scroll"><div class="b ink fill"><h1>How did you feel in this?</h1><p class="soft">You wore ${esc(ps.map((p) => p.name.toLowerCase()).join(', '))}.</p>${[[2, 'I felt great'], [1, 'It was fine'], [0, 'Not really me']].map(([v, t]) => `<button class="big dim" style="flex:none;text-align:left" data-a="felt" data-v="${v}">${t}</button>`).join('')}</div></div><div class="go"><button class="big dim" data-a="close">Skip</button></div>`;
@@ -230,11 +244,11 @@ const PAGES = { today: todayPage, closet: closetPage, ideas: ideasPage, me: mePa
 function sheetHtml() { const s = ui.sheet; return s === 'why' ? whySheet() : s === 'form' ? formSheet() : s === 'list' ? listSheet() : s === 'felt' ? feltSheet() : s === 'judge' ? judgeSheet() : byId(s) ? pieceSheet(s) : ''; }
 let shown = '', sheetShown = null;
 function draw() {
-  const m = $('#app'); if (!ready) { m.innerHTML = waiting(); return; } if (!st.started) { m.innerHTML = welcome(); shown = ''; return; }
+  lay(); const m = $('#app'); if (!ready) { m.innerHTML = waiting(); return; } if (!st.started) { m.innerHTML = welcome(); shown = ''; return; }
   const was = m.querySelector('.page .scroll')?.scrollTop || 0, in1 = m.querySelector('.sheet .scroll')?.scrollTop || 0, at = ui.page + ui.tab + ui.view + ui.shuffle, html = ui.sheet ? sheetHtml() : ''; if (!html) ui.sheet = null;
   const nav = `<nav>${[['today', 'Today'], ['closet', 'Closet'], ['ideas', 'Ideas'], ['me', 'Me']].map(([k, t]) => `<button data-a="go" data-v="${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${ui.page === k ? ring('#FFD25E') : ''}<span>${t}</span></button>`).join('')}</nav>`;
   if (!$('nav')) m.innerHTML = nav;
-  m.innerHTML = `<div class="page" ${ui.sheet ? 'inert' : ''}>${PAGES[ui.page]()}</div>${nav.replace('<nav', ui.sheet ? '<nav inert' : '<nav')}${ui.sheet ? `<div class="sheet" role="dialog" aria-modal="true" ${ui.sheet === sheetShown ? 'style="animation:none"' : ''}>${html}</div>` : ''}`;
+  m.innerHTML = `<div class="page is-${ui.page}" ${ui.sheet ? 'inert' : ''}>${PAGES[ui.page]()}</div>${nav.replace('<nav', ui.sheet ? '<nav inert' : '<nav')}${ui.sheet ? `<div class="sheet" role="dialog" aria-modal="true" ${ui.sheet === sheetShown ? 'style="animation:none"' : ''}>${html}</div>` : ''}`;
   if (shown === at) { const s = m.querySelector('.page .scroll'); if (s) s.scrollTop = was; }
   if (sheetShown === ui.sheet) { const s = m.querySelector('.sheet .scroll'); if (s) s.scrollTop = in1; }
   shown = at; sheetShown = ui.sheet; ui.slide = {};
@@ -331,6 +345,7 @@ document.addEventListener('pointercancel', () => { if (from) { from.s.firstEleme
 document.addEventListener('click', (e) => {
   const s = e.target.closest('[data-slot]'); if (s) { if (!moved || !e.detail) change(s.dataset.slot, 1, !e.detail); moved = false; return; }
   if (moved) { moved = false; return; }
+  if (ui.sheet && ui.sheet !== 'form' && e.target.id === 'app') { DO.close(); return; } // beside a sheet, on a wide screen
   const b = e.target.closest('[data-a]'); if (b && !b.disabled) DO[b.dataset.a]?.(b.dataset.v, b.dataset.k, e);
 });
 document.addEventListener('keydown', (e) => {
