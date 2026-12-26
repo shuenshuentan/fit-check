@@ -164,6 +164,9 @@ export function grounds(pieces, taken = [], touch = () => []) {
     used.push(best[2]); return best;
   });
 }
+// Splits a name into as many rows as make the biggest letters. `high(n)` is how tall each of n rows would be.
+const roomy = (t, w, h) => Math.min(w, h * 0.95 * Math.max(t.length, 3));
+const fitRows = (name, w, high) => [1, 2, 3].map((n) => split(name, n)).map((r) => { const h = high(r.length); return { r, v: r.reduce((a, t) => { const x = roomy(t, w, h); return a + x * Math.min(h, x / t.length / 0.5); }, 0) }; }).reduce((a, b) => b.v > a.v ? b : a).r;
 // A full band: painted name on one side, the piece on the other. `h` is its height when it is `w` wide. A short, wide band has a bigger `w`.
 export function band(p, h, ground, cls = '', w = 390) {
   const [bg, fg] = ground, seed = hash(p.name) % 9, edge = h < 130 ? 12 : 15; let art, box = [];
@@ -176,25 +179,30 @@ export function band(p, h, ground, cls = '', w = 390) {
   let rows = split(p.name, box.length);
   if (rows.length === 1 && box.length > 1) box = [[Math.max(box[0][0], box[1][0]), h * 0.16, Math.min(box[0][0] + box[0][2], box[1][0] + box[1][2]) - Math.max(box[0][0], box[1][0]), h * 0.68]];
   if (w > 390) { // a short, wide band: as many rows as make the biggest letters, without stretching them
-    const x = Math.max(...box.map((b) => b[0])), room = Math.min(...box.map((b) => b[0] + b[2])) - x; let most = 0;
-    for (const n of [1, 2, 3]) {
-      const r = split(p.name, n), hh = high(r.length), wide = r.map((t) => Math.min(room, hh * 0.95 * Math.max(t.length, 3))), score = r.reduce((a, t, i) => a + wide[i] * Math.min(hh, wide[i] / t.length / 0.5), 0);
-      if (score > most) { most = score; rows = r; box = r.map((_, i) => [x, down(r.length, i), wide[i], hh]); }
-    }
+    const x = Math.max(...box.map((b) => b[0])), room = Math.min(...box.map((b) => b[0] + b[2])) - x;
+    rows = fitRows(p.name, room, high); box = rows.map((t, i) => [x, down(rows.length, i), roomy(t, room, high(rows.length)), high(rows.length)]);
   }
   const text = rows.map((t, i) => line(t, ...box[i], seed + i * 2)).join('');
   return `<svg class="band ${cls}" viewBox="0 0 ${r1(w)} ${r1(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:${bg}">${ink(text, fg)}<g transform="${art}">${garment(p)}</g></svg>`;
 }
-// A tall column, for a wide screen: the painted name at the top and the piece below it, as big as it can be.
+// A tall column, for a wide screen. The clothes are so big that they run off the edges, and the painted name fills the room
+// they leave: at the bottom under trousers, and at the top over everything else. `name` and `cloth` can move on their own.
 // It's drawn whole in whatever space it gets, so a height that's a little out never cuts the name.
 export function column(p, w, h, ground, cls = '') {
-  const [bg, fg] = ground, rows = split(p.name, 3), n = rows.length, shoe = p.kind === 'shoe', legs = p.kind === 'bottom' && p.type !== 'Skirt', seed = hash(p.name) % 9;
-  const rh = Math.min(h * 0.37 / n, (w - 32) * (n > 1 ? 0.29 : 0.36)), y = 18 + n * rh, left = h - y;
-  const text = rows.map((t, i) => line(t, 16, 18 + i * rh, Math.min(w - 32, (rh - 9) * 1.05 * Math.max(t.length, 3)), rh - 9, seed + i * 2)).join('');
-  // how much of its 200 by 230 box the piece really fills
-  const wide = shoe ? 172 : legs ? { Slim: 96, Straight: 110, Wide: 146, Barrel: 146 }[p.fit] ?? 110 : 190, tall = shoe ? (p.type === 'Boots' ? 140 : 90) : p.kind === 'top' ? { Waist: 172, Hip: 208, Long: 234 }[p.len] ?? 208 : { Short: 110, Midi: 180 }[p.len] ?? 214;
-  const s = Math.min((w - (shoe ? 40 : 20)) / wide, (left - (shoe ? 40 : 22)) / tall), top = shoe ? 157 - tall : 0, up = y + (left - tall * s) * (shoe ? 0.55 : 0.6);
-  return `<svg class="band ${cls}" viewBox="0 0 ${r1(w)} ${r1(h)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="background:${bg}">${ink(text, fg)}<g transform="translate(${r1(w / 2 - 100 * s)} ${r1(up - top * s)}) scale(${r1(s * 100) / 100})">${garment(p)}</g></svg>`;
+  const [bg, fg] = ground, seed = hash(p.name) % 9, open = `preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="background:${bg}"`;
+  if (w > h * 0.95 && p.kind !== 'shoe') return band(p, 390 * h / w, ground, cls).replace('xMidYMid slice', 'xMidYMid meet');
+  const name = (y, high) => { const rows = fitRows(p.name, w - 28, (n) => high / n - 9), rh = high / rows.length; return `<g class="name">${ink(rows.map((t, i) => line(t, 14, y + i * rh, w - 28, rh - 9, seed + i * 2)).join(''), fg, 2.6)}</g>`; };
+  const wear = (x, y, s, turn = 0) => `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${turn}) scale(${r1(s * 100) / 100}) translate(-100 0)"><g class="cloth">${garment(p)}</g></g>`;
+  let art;
+  if (p.kind === 'shoe') { const tall = p.type === 'Boots' ? 140 : 92, s = Math.min(w * 1.08 / 172, h * 0.42 / tall, 3), y = h - 154 * s; art = name(14, h - (tall + 24) * s - 8) + wear(w * 0.53, y, s, -7); }
+  else if (p.kind === 'bottom') {
+    const long = { Short: 98, Midi: 168 }[p.len] ?? 211, s = Math.min(w * 1.03 / (p.type === 'Skirt' ? 158 : { Slim: 104, Straight: 118 }[p.fit] ?? 146), h * 0.76 / 211 * (long < 110 ? 1.35 : 1), 3), low = Math.min(long * s - 8, h * 0.72);
+    art = wear(w / 2, -14, s) + `<path d="M-300 ${r1(low)}H${r1(w + 300)}V${r1(h + 300)}H-300Z" fill="${bg}"/>` + name(low + 9, h - low - 16);
+  } else {
+    const long = p.kind === 'dress' ? { Short: 138, Midi: 176 }[p.len] ?? 211 : { Waist: 165, Hip: 200 }[p.len] ?? 228, s = Math.min(w * 1.12 / (p.sleeve === 'None' ? 130 : 190), h * (p.sleeve === 'None' ? 0.62 : 0.75) / 165, 2.8), y = Math.max(h * 0.35, h - long * s + 24);
+    art = name(14, y - 14) + wear(w / 2, y, s, -3);
+  }
+  return `<svg class="band ${cls}" viewBox="0 0 ${r1(w)} ${r1(h)}" ${open}>${art}</svg>`;
 }
 // A band with only painted words in it, such as ADD SHOES.
 export function plain(rows, h, bg, fg, w = 390, fit = 'slice', most = 1e4) { // `most` stops the words stretching on a wide screen

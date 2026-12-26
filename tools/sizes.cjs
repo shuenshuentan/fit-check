@@ -34,7 +34,7 @@ for (const e of root.querySelectorAll('.page>*,.verdict>*,nav button,.pill,.opts
 for (const s of root.querySelectorAll('.slot svg,.grid svg,.duo svg.band')){const v=s.viewBox.baseVal,r=s.getBoundingClientRect(),k=Math.max(r.width/v.width,r.height/v.height),cx=1-r.width/(v.width*k),cy=1-r.height/(v.height*k);
   if ((cx>.03||cy>.03)&&s.getAttribute('preserveAspectRatio').includes('slice'))o.push('crop '+cx.toFixed(2)+' '+cy.toFixed(2)+' '+(s.parentElement.getAttribute('aria-label')||''))}
 // painted words have to be whole
-  for (const e of root.querySelectorAll('svg.band>path:first-of-type,svg.word>path')) { const r = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); if (r.width && (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1)) o.push('words cut ' + Math.round(b.left - r.left) + ' ' + (e.closest('[aria-label]')?.getAttribute('aria-label') || '')); }
+  for (const e of root.querySelectorAll('svg.band>path:first-of-type:not([d^="M-300"]),svg.band .name path,svg.word>path')) { const r = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); if (r.width && (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1)) o.push('words cut ' + Math.round(b.left - r.left) + ' ' + (e.closest('[aria-label]')?.getAttribute('aria-label') || '')); }
   return[...new Set(o)]});
   if (bad.length)wrong.push(`${w}x${h} ${n}: ${bad.slice(0,4).join(' | ')}`);
   if (out)await p.screenshot({path:`${out}/${w}x${h}-${n}.png`})};

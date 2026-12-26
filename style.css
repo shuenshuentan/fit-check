@@ -112,6 +112,9 @@ main:has(.sheet .go)~#say{bottom:calc(var(--low) + 78px)}main:has(.sheet .go)~#s
 .cols .bar .r{position:absolute;right:22px;top:calc(var(--top) + 82px);z-index:1}.cols .bar:not(:has(+.modes)){height:140px;align-items:flex-start;padding-top:7px}.cols .page>.bar+.modes{height:70px;padding:8px 14px}.cols .bar:not(:has(+.modes)) .r{right:auto;left:18px}
 .cols .go.in{padding-bottom:calc(var(--low) + 12px)}
 .cols:not(:has(.sheet)) #say{top:var(--top);bottom:auto}.cols:not(:has(.sheet)) #say div{height:70px;min-height:0;padding-bottom:4px;animation-name:fall}@keyframes fall{from{transform:translateY(-100%)}}
+.cols .slot .band{animation:none}.cloth,.name{transform-box:fill-box;transform-origin:50% 0}.name{transform-origin:50% 100%}
+.cols .slot.l .cloth,.cols .slot.r .cloth{animation:swing .5s cubic-bezier(.2,1.5,.4,1)}.cols .slot.l .name,.cols .slot.r .name{animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes swing{from{transform:translateY(-70px) rotate(-14deg)}60%{transform:rotate(5deg)}}@keyframes pop{from{transform:scaleY(.35)}}
 /* the tabs down the left */
 .side main{flex-direction:row}.side nav{order:-1;width:var(--rail);flex-direction:column;justify-content:center;gap:18px;padding:0 6px var(--low)}.side nav button{align-self:center}
 .side:not(:has(.sheet)) #say{left:calc(var(--rail) + env(safe-area-inset-left))}
