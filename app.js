@@ -4,7 +4,7 @@ import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, adds, SAMPLES, readClothes, outer, uniqlo, suitsMe, looks, judge } from './rules.js';
 
-const VERSION = 21; // the same number as in sw.js
+const VERSION = 22; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] }, shop: [] });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -53,14 +53,14 @@ function newDay() {
 }
 const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 const wornToday = (o) => st.wears.find((w) => w.day === today() && same(w.ids, list(o).map((p) => p.id)));
-// How the page is laid out. Narrow screens stack everything. An iPad held upright gets the same, wider, and anything
-// wide and short gets the tabs down the left and, on Today, the words and buttons down the right.
+// How the page is laid out. Everything is stacked, with the tabs at the bottom, and an iPad looks the same both ways up.
+// Only a phone held sideways, which is too short for that, gets the tabs down the left and Today's buttons on the right.
 function room() {
-  const m = $('#app'), css = getComputedStyle(m), w = (m.clientWidth || 390) - (parseFloat(css.paddingLeft) || 0) - (parseFloat(css.paddingRight) || 0), h = (m.clientHeight || 844) - (parseFloat(css.paddingTop) || 0), wide = w >= 700 || (w >= 560 && w / h > 1.3), side = wide && w / h > 0.9, rail = side ? (h < 560 ? 92 : 116) : 0;
-  return { h, wide, side, rail, panel: side ? Math.round(Math.max(310, Math.min(w * 0.33, 440))) : 0, page: w - rail, sheet: wide ? Math.min(620, w) : w, roomy: side && h >= 640 };
+  const m = $('#app'), css = getComputedStyle(m), w = (m.clientWidth || 390) - (parseFloat(css.paddingLeft) || 0) - (parseFloat(css.paddingRight) || 0), h = (m.clientHeight || 844) - (parseFloat(css.paddingTop) || 0), side = w >= 560 && h < 500, wide = side || w >= 700, rail = side ? 92 : 0;
+  return { h, wide, side, rail, panel: side ? 310 : 0, page: w - rail, sheet: wide ? Math.min(620, w) : w };
 }
 function lay() {
-  const r = room(), c = document.documentElement; for (const k of ['wide', 'side', 'roomy']) c.classList.toggle(k, r[k]); c.classList.toggle('tablet', r.wide && r.h >= 640);
+  const r = room(), c = document.documentElement; for (const k of ['wide', 'side']) c.classList.toggle(k, r[k]); c.classList.toggle('tablet', r.wide && !r.side);
   c.style.setProperty('--rail', r.rail + 'px'); c.style.setProperty('--panel', r.panel + 'px');
 }
 function size() { // how tall Today's bands are together, if they were 390 wide
@@ -68,19 +68,19 @@ function size() { // how tall Today's bands are together, if they were 390 wide
 }
 const SAYS = { calm: 'Very calm', good: 'Good match', loud: 'Bit loud', flat: 'Bit flat' };
 function todayPage() {
-  const o = wearing(), H = Math.max(300, size()), side = room(), dress = o.top?.kind === 'dress', part = o.layer ? (dress ? { layer: 0.3, top: 0.5, shoe: 0.2 } : { layer: 0.265, top: 0.265, bottom: 0.285, shoe: 0.185 }) : dress ? { top: 0.787, shoe: 0.213 } : { top: 0.432, bottom: 0.355, shoe: 0.213 };
+  const o = wearing(), tall = size(), W = room().side ? 390 : Math.max(390, 390 * 340 / tall), H = Math.max(300, tall * W / 390), dress = o.top?.kind === 'dress', part = o.layer ? (dress ? { layer: 0.3, top: 0.5, shoe: 0.2 } : { layer: 0.265, top: 0.265, bottom: 0.285, shoe: 0.185 }) : dress ? { top: 0.787, shoe: 0.213 } : { top: 0.432, bottom: 0.355, shoe: 0.213 };
   const hs = Object.fromEntries(Object.entries(part).map(([k, v]) => [k, H * v]));
   const have = list(o), g = grounds(have), ground = Object.fromEntries(have.map((p, i) => [p.id, g[i]])), spare = GROUND.filter((x) => !g.some((y) => y[2] === x[2]));
   const slot = (k, i) => {
     if (k === 'bottom' && dress) return ''; const p = o[k], n = (k === 'layer' ? jackets() : row(k)).length, sl = ui.slide[k] || '';
-    if (!p) { const c = spare[i]; return `<button class="slot" style="flex:${hs[k]}" data-a="add" data-v="${k}" aria-label="Add ${WORDS[k][0]}">${plain(['+ ADD', WORDS[k][0].toUpperCase()], hs[k], c[0], c[1])}</button>`; }
-    return `<button class="slot ${sl}" style="flex:${hs[k]};background:${ground[p.id][0]}" data-slot="${k}" aria-label="${esc(p.name)}. ${n > 1 ? 'Tap or swipe to change' : 'The only one so far'}">${band(p, hs[k], ground[p.id])}</button>`;
+    if (!p) { const c = spare[i]; return `<button class="slot" style="flex:${hs[k]}" data-a="add" data-v="${k}" aria-label="Add ${WORDS[k][0]}">${plain(['+ ADD', WORDS[k][0].toUpperCase()], hs[k], c[0], c[1], W, 'slice', 420)}</button>`; }
+    return `<button class="slot ${sl}" style="flex:${hs[k]};background:${ground[p.id][0]}" data-slot="${k}" aria-label="${esc(p.name)}. ${n > 1 ? 'Tap or swipe to change' : 'The only one so far'}">${band(p, hs[k], ground[p.id], '', W)}</button>`;
   };
   const worn = whole(o) && wornToday(o), m = whole(o) ? mood(list(o)).k : '', text = worn ? 'Looking good' : SAYS[m] || 'Nearly there';
   return `${modes()}<div class="bands">${o.layer ? slot('layer') : ''}${slot('top', 0)}${slot('bottom', 1)}${slot('shoe', 2)}</div>
-  ${side.roomy ? `<div class="scroll reasons">${whole(o) ? reasons(o) : ''}</div>` : ''}<div class="verdict"><div class="top"><button class="why" data-a="why" ${whole(o) && !side.roomy ? '' : 'disabled'} aria-label="${text}${side.roomy ? '' : '. See why'}"><b>${text}</b>${whole(o) && !side.roomy ? '<span>See why</span>' : ''}</button><button class="pill ${o.layer ? 'on' : 'dim'}" data-a="layer" aria-pressed="${!!o.layer}">${o.layer ? 'Jacket off' : '+ Jacket'}</button></div>${whole(o) ? `<div class="do"><button class="big check" data-a="another" aria-label="Pick for me">${checks(8, 3, 40)}${word('Pick for me', 226, 54, '#430813', 1, '', 2.6)}</button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
+  <div class="verdict"><div class="top"><button class="why" data-a="why" ${whole(o) ? '' : 'disabled'} aria-label="${text}. See why"><b>${text}</b>${whole(o) ? '<span>See why</span>' : ''}</button><button class="pill ${o.layer ? 'on' : 'dim'}" data-a="layer" aria-pressed="${!!o.layer}">${o.layer ? 'Jacket off' : '+ Jacket'}</button></div>${whole(o) ? `<div class="do"><button class="big check" data-a="another" aria-label="Pick for me">${checks(8, 3, 40)}${word('Pick for me', 226, 54, '#430813', 1, '', 2.6)}</button><button class="big ${worn ? 'on' : ''}" data-a="wear">${worn ? 'Undo' : 'Wear it'}</button></div>` : ''}</div>`;
 }
-// Why an outfit works. On a wide screen it sits next to the outfit, and otherwise it has its own sheet.
+// Why an outfit works.
 function reasons(o) {
   const ps = list(o), m = mood(ps), good = [], tweak = []; ps.forEach((p) => { const c = check(p, st.me); good.push(...c.good); tweak.push(...c.tweak); });
   const k = outfitKey(ps), set = st.sets.some((s) => [...s].sort().join('+') === k), li = (a) => [...new Set(a)].map((t) => `<p class="soft">${esc(t)}</p>`).join('');
@@ -104,7 +104,7 @@ function closetPage() {
     html += looksHtml();
   } else {
     if (sample) html += '<div class="note"><span class="soft">These are sample clothes.</span><button class="pill" data-a="nosample">Remove</button></div>';
-    const page = room().page, cols = page < 700 ? 2 : Math.min(6, Math.round(page / 250));
+    const r = room(), short = r.side ? r.page : Math.min(r.page, r.h), cols = r.page < 700 ? 2 : Math.max(3, Math.min(4, Math.round(short / 250))); // the same both ways up
     let last = []; html += `<div class="grid" style="grid-template-columns:repeat(${cols},1fr)">`;
     for (const [k, label] of [['top', 'TOPS'], ['layer', 'JACKETS'], ['bottom', 'BOTTOMS'], ['shoe', 'SHOES']]) {
       const ps = row(k), left = (cols - ps.length % cols) % cols;

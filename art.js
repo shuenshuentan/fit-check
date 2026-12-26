@@ -163,19 +163,26 @@ export function grounds(pieces, taken = []) {
     used.push(best[2]); return best;
   });
 }
-// A full band: painted name on one side, the piece on the other. `h` is its height when it is 390 wide.
-export function band(p, h, ground, cls = '') {
+// A full band: painted name on one side, the piece on the other. `h` is its height when it is `w` wide. A short, wide band has a bigger `w`.
+export function band(p, h, ground, cls = '', w = 390) {
   const [bg, fg] = ground, seed = hash(p.name) % 9, edge = h < 130 ? 12 : 15; let art, box = [];
   const high = (n) => (h - 2 * edge - (n - 1) * 9) / n, down = (n, i) => edge + i * (high(n) + 9);
-  if (p.kind === 'shoe') { const s = 1.02 * Math.min(h / 150, 1.35), x = 390 - 184 * s - 1, y = h - 158 * s - 2; art = `translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})`; const tall = p.type === 'Boots'; box = [[14, down(2, 0), x + (tall ? 8 : 26) * s - 18, high(2)], [14, down(2, 1), x + 14 * s - 18, high(2)]]; }
-  else if (p.kind === 'bottom') { const s = 1.36 * h / 250, x = -62 * s / 1.36 - (p.fit === 'Wide' || p.fit === 'Barrel' ? -14 : 0), e = { Slim: 146, Straight: 154, Wide: 172, Barrel: 168 }[p.fit] ?? 154, long = p.len === 'Long' ? 1 : 0.8, a = x + (p.fit === 'Barrel' ? 164 : p.fit === 'Wide' ? 154 : 138) * s + 10, b = x + (134 + (e - 134) * long) * s + 6 + (p.type === 'Skirt' ? 8 : 0); art = `translate(${r1(x)} ${r1(-4 * s / 1.36)}) scale(${r1(s * 100) / 100})`; box = [[a, down(2, 0), 376 - a, high(2)], [b, down(2, 1), 376 - b, high(2)]]; }
-  else if (p.kind === 'dress' && h > 380) { const rows = split(p.name, 2), hh = Math.min(h * 0.15, 84), y = 14 + rows.length * hh, s = Math.min((h - y - 6) / 214, 2); art = `translate(${r1(195 - 100 * s)} ${r1(y - 14 * s + 8)}) scale(${r1(s * 100) / 100})`; box = rows.map((_, i) => [14, 12 + i * hh, 362, hh - 8]); }
-  else { const s = Math.min(1.42 * h / 304, 1.6), x = 390 - 151 * s, slv = p.sleeve === 'None' ? 40 : p.sleeve === 'Short' ? 14 : 10; art = `translate(${r1(x)} ${r1(14 * s / 1.42)}) scale(${r1(s * 100) / 100})`; const n = split(p.name).some((t) => t.length > 9) && split(p.name, 3).length > 2 ? 3 : 2, a = x + (p.sleeve === 'None' ? 52 : p.sleeve === 'Short' ? 18 : 23) * s - 14, b = x + slv * s - 16;
+  if (p.kind === 'shoe') { const s = 1.02 * Math.min(h / 150, 1.35), x = w - 184 * s - 1, y = h - 158 * s - 2; art = `translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})`; const tall = p.type === 'Boots'; box = [[14, down(2, 0), x + (tall ? 8 : 26) * s - 18, high(2)], [14, down(2, 1), x + 14 * s - 18, high(2)]]; }
+  else if (p.kind === 'bottom') { const s = 1.36 * h / 250, x = -62 * s / 1.36 - (p.fit === 'Wide' || p.fit === 'Barrel' ? -14 : 0), e = { Slim: 146, Straight: 154, Wide: 172, Barrel: 168 }[p.fit] ?? 154, long = p.len === 'Long' ? 1 : 0.8, a = x + (p.fit === 'Barrel' ? 164 : p.fit === 'Wide' ? 154 : 138) * s + 10, b = x + (134 + (e - 134) * long) * s + 6 + (p.type === 'Skirt' ? 8 : 0); art = `translate(${r1(x)} ${r1(-4 * s / 1.36)}) scale(${r1(s * 100) / 100})`; box = [[a, down(2, 0), w - 14 - a, high(2)], [b, down(2, 1), w - 14 - b, high(2)]]; }
+  else if (p.kind === 'dress' && h > 380) { const rows = split(p.name, 2), hh = Math.min(h * 0.15, 84), y = 14 + rows.length * hh, s = Math.min((h - y - 6) / 214, 2); art = `translate(${r1(w / 2 - 100 * s)} ${r1(y - 14 * s + 8)}) scale(${r1(s * 100) / 100})`; box = rows.map((_, i) => [14, 12 + i * hh, w - 28, hh - 8]); }
+  else { const s = Math.min(1.42 * h / 304, 1.6), x = w - 151 * s, slv = p.sleeve === 'None' ? 40 : p.sleeve === 'Short' ? 14 : 10; art = `translate(${r1(x)} ${r1(14 * s / 1.42)}) scale(${r1(s * 100) / 100})`; const n = split(p.name).some((t) => t.length > 9) && split(p.name, 3).length > 2 ? 3 : 2, a = x + (p.sleeve === 'None' ? 52 : p.sleeve === 'Short' ? 18 : 23) * s - 14, b = x + slv * s - 16;
     box = n === 3 ? [0, 1, 2].map((i) => [14, down(3, i), (i ? b : a) - 2, high(3)]) : [[14, down(2, 0), a - 2, high(2)], [14, down(2, 1), b - 2, high(2)]]; }
-  const rows = split(p.name, box.length);
+  let rows = split(p.name, box.length);
   if (rows.length === 1 && box.length > 1) box = [[Math.max(box[0][0], box[1][0]), h * 0.16, Math.min(box[0][0] + box[0][2], box[1][0] + box[1][2]) - Math.max(box[0][0], box[1][0]), h * 0.68]];
+  if (w > 390) { // a short, wide band: as many rows as make the biggest letters, without stretching them
+    const x = Math.max(...box.map((b) => b[0])), room = Math.min(...box.map((b) => b[0] + b[2])) - x; let most = 0;
+    for (const n of [1, 2, 3]) {
+      const r = split(p.name, n), hh = high(r.length), wide = r.map((t) => Math.min(room, hh * 0.95 * Math.max(t.length, 3))), score = r.reduce((a, t, i) => a + wide[i] * Math.min(hh, wide[i] / t.length / 0.5), 0);
+      if (score > most) { most = score; rows = r; box = r.map((_, i) => [x, down(r.length, i), wide[i], hh]); }
+    }
+  }
   const text = rows.map((t, i) => line(t, ...box[i], seed + i * 2)).join('');
-  return `<svg class="band ${cls}" viewBox="0 0 390 ${r1(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:${bg}">${ink(text, fg)}<g transform="${art}">${garment(p)}</g></svg>`;
+  return `<svg class="band ${cls}" viewBox="0 0 ${r1(w)} ${r1(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:${bg}">${ink(text, fg)}<g transform="${art}">${garment(p)}</g></svg>`;
 }
 // A band with only painted words in it, such as ADD SHOES.
 export function plain(rows, h, bg, fg, w = 390, fit = 'slice', most = 1e4) { // `most` stops the words stretching on a wide screen

@@ -54,10 +54,11 @@ await chk('today');
   await p.click('.bar >> text=More');
   await chk('more');
   
-if (!await p.locator('.roomy').count()){await nav('Today');
+await nav('Today');
   await p.click('[data-a=why]');
   await chk('why');
-    await p.click('.sheet >> text=Back')}// turning it round with the app open (a split screen changes shape instead)
+    await p.click('.sheet >> text=Back');
+  // turning it round with the app open (a split screen changes shape instead)
   if (!SPLIT.some((x) => x[0] === w && x[1] === h)) {
     await nav('Today');
     await p.setViewportSize({width:h,height:w});

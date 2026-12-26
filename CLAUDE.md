@@ -9,7 +9,7 @@
 - The Me page has no shape section, because the owner didn’t find it useful. The saved shape answers still steer Ideas and Pick for me, so keep them.
 - Most of the owner’s clothes are from Uniqlo, so each idea in `IDEAS` names real Uniqlo pieces in `buy`. Only add ones found on Uniqlo’s own pages. Their Hong Kong shop can’t be opened from Claude’s machine, so don’t claim stock or prices.
 - Ideas is only for new pieces that complement the closet. Outfits made just from the closet live in Closet → Outfits. `adds` in `rules.js` works out what a piece brings.
-- `room()` in `app.js` decides the layout from the window's size: stacked, `wide`, or `side` (tabs on the left, and the outfit's words on the right of Today). Its class names go on `<html>`, so they mustn't match any other class.
+- `room()` in `app.js` decides the layout from the window's size: an iPad has the same stacked layout both ways up, because the owner asked for that. Only a phone held sideways gets `side` (tabs on the left). Its class names go on `<html>`, so they mustn't match any other class.
 - Clothes can be added in bulk with Me → More → Paste. `readClothes` in `rules.js` says what it understands.
 - `USES` in `rules.js` lists what clothes are for. A piece's `use` holds one or more. The row to switch between them only shows once two are in use.
 - Bump `VERSION` in both `sw.js` and `app.js`, and run all five tests (`tools/`) before shipping. `sizes.cjs` opens every page at every iPad size, both ways up, plus split screen and phones.
