@@ -1,7 +1,7 @@
 # Notes for working on Fit Check
 
 - This repo is public. Never commit names, body details, photos or other personal things. The app asks for them and keeps them on the phone. The one exception, agreed to by the owner, is `clothes.js`: the list of clothes, and the shape, skin and metal answers in `ME`. Add no other details, such as height or weight, without asking.
-- `clothes.js` fills an empty closet on GitHub Pages. Add new clothes as a new batch, and never change an old batch's id.
+- `clothes.js` fills an empty closet on GitHub Pages. Add new clothes as a new batch, and never change an old batch's id. To add a detail to something in an old batch, use `FIXES`.
 - The look: full-width colour bands, painted letters that squeeze around the clothes, Archivo for small text at 19px, no Spanish, no paper dolls, no rounded fonts.
 - It must not look like Hotel Mamá.
 - Advice is a starting point. How someone feels in a piece always counts for more than a rule. Never write anything unkind about a body.

@@ -105,15 +105,15 @@ function jacket(p) {
   const A = `M78 18C64 24 48 30 38 38 28 48 22 92 14 150 13 156 15 160 20 161L38 164C42 164 44 162 45 158L58 98C58 120 ${57 - f} ${b - 20} ${55 - f} ${b} ${55 - f} ${b + 3} 57 ${b + 5} 60 ${b + 5}H88C91 ${b + 5} 92 ${b + 3} 92 ${b}L90 60Z`;
   const B = `M122 18C136 24 152 30 162 38 172 48 178 92 186 150 187 156 185 160 180 161L162 164C158 164 156 162 155 158L142 98C142 120 ${143 + f} ${b - 20} ${145 + f} ${b} ${145 + f} ${b + 3} 143 ${b + 5} 140 ${b + 5}H112C109 ${b + 5} 108 ${b + 3} 108 ${b}L110 60Z`;
   const y = Math.min(b - 34, 150);
-  return P(`M80 22C88 34 112 34 120 22L126 60 122 ${b - 3}H78L74 60Z`, tee) + L('M82 26C90 40 110 40 118 26', shade(tee), 3) + P(A, h) + P(B, h) + pattern(p, A + B) + P('M78 18L70 40 84 50 80 62 91 84 90 56ZM122 18L130 40 116 50 120 62 109 84 110 56Z', li)
+  return P(`M80 22C88 34 112 34 120 22L126 60 122 ${b - 3}H78L74 60Z`, tee) + L('M82 26C90 40 110 40 118 26', shade(tee), 3) + P(A, h) + P(B, h) + pattern(p, A + B) + P('M78 18L70 40 84 50 80 62 91 84 90 56ZM122 18L130 40 116 50 120 62 109 84 110 56Z', p.collar || li)
     + P('M58 98L62 76 61 130ZM142 98L138 76 139 130Z', s) + P(`M62 ${y}H84V${y + 24}H62ZM116 ${y}H138V${y + 24}H116Z`, s) + L('M16 146L44 152M184 146L156 152', s, 3);
 }
-// A jean jacket: buttoned up, with a collar, chest pockets and a band at the bottom.
+// A jean jacket: buttoned up, with a collar (`collar` is its colour, if it's a different one), chest pockets and a band at the bottom.
 function trucker(p) {
   const h = p.hex, s = shade(h), li = light(h), b = { Waist: 146, Hip: 190, Long: 218 }[p.len] ?? 146, f = p.fit === 'Loose' ? 9 : p.fit === 'Close' ? 0 : 4, l = 54 - f, r = 146 + f;
   const body = `M76 20L100 34 124 20C142 25 150 29 156 34L${r} 104 ${r - 3} ${b - 10}V${b + 5}H${l + 3}V${b - 10}L${l} 104 44 34C50 29 58 25 76 20Z`, pocket = (x) => P(`M${x} 66H${x + 26}V77L${x + 13} 84 ${x} 77Z`, s) + `<circle cx="${x + 13}" cy="77" r="2.2" fill="${li}"/>`;
   return P(SLEEVE.Long, h) + P(body, h) + pattern(p, SLEEVE.Long + body) + P(`M${l + 3} ${b - 10}H${r - 3}V${b + 5}H${l + 3}Z`, s) + L(`M${l + 1} 90V${b - 12}M${r - 1} 90V${b - 12}`, s, 3) + L(`M50 64H150M72 86L80 ${b - 12}M128 86L120 ${b - 12}`, s, 2) + L(`M100 40V${b + 5}`, s, 3) + pocket(64) + pocket(110)
-    + Array.from({ length: Math.floor((b - 46) / 22) }, (_, i) => `<circle cx="105" cy="${54 + i * 22}" r="2.8" fill="${li}"/>`).join('') + P('M76 20L100 40 82 56 62 30ZM124 20L100 40 118 56 138 30Z', li) + L('M14 144L44 151M186 144L156 151', s, 4);
+    + Array.from({ length: Math.floor((b - 46) / 22) }, (_, i) => `<circle cx="105" cy="${54 + i * 22}" r="2.8" fill="${li}"/>`).join('') + P('M76 20L100 40 82 56 62 30ZM124 20L100 40 118 56 138 30Z', p.collar || li) + L('M14 144L44 151M186 144L156 151', s, 4);
 }
 // A zipped hoodie, with the hood lying behind the neck.
 function hoodie(p) {

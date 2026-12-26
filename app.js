@@ -1,10 +1,10 @@
 // Fit Check. Everything is saved on this phone, under KEY, or by cloud.js when opened on claude.ai. Old data must keep opening after every update.
 import { checks, ring, blob, band, column, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
-import { BATCHES, ME } from './clothes.js';
+import { BATCHES, FIXES, ME } from './clothes.js';
 import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, SHORT, adds, SAMPLES, readClothes, outer, uniqlo, suitsMe, looks, judge } from './rules.js';
 
-const VERSION = 27; // the same number as in sw.js
+const VERSION = 28; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] }, shop: [] });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -381,7 +381,7 @@ document.addEventListener('change', async (e) => {
   if (e.target.id === 'import') { try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.pieces)) throw 0; const back = snap(); st = tidy({ ...d, started: true, pieces: cleanPieces(d.pieces), shop: cleanPieces(Array.isArray(d.shop) ? d.shop : []) }); save(); ui.page = 'closet'; draw(); say('Your copy is back.', back); } catch { say('That isn’t a Fit Check copy.'); } }
 });
 // Only keep what the app understands, so a damaged copy can't break it.
-function cleanPieces(a) { return a.filter((p) => p && typeof p === 'object' && KINDS[p.kind] && TYPES[p.kind].includes(p.type) && /^#[0-9a-f]{6}$/i.test(p.hex)).map(({ hex2, ...p }) => ({ ...p, id: /^[\w-]+$/.test(p.id) ? p.id : uid(), name: String(p.name || autoName(p)).slice(0, 28), use: usesOf(p), photo: /^data:image\/jpeg;base64,[\w+/=]+$/.test(p.photo) ? p.photo : undefined })); }
+function cleanPieces(a) { return a.filter((p) => p && typeof p === 'object' && KINDS[p.kind] && TYPES[p.kind].includes(p.type) && /^#[0-9a-f]{6}$/i.test(p.hex)).map(({ hex2, collar, ...p }) => ({ ...p, ...(/^#[0-9a-f]{6}$/i.test(collar) ? { collar } : {}), id: /^[\w-]+$/.test(p.id) ? p.id : uid(), name: String(p.name || autoName(p)).slice(0, 28), use: usesOf(p), photo: /^data:image\/jpeg;base64,[\w+/=]+$/.test(p.photo) ? p.photo : undefined })); }
 
 let wide = innerWidth, tall = innerHeight;
 addEventListener('resize', () => { if (document.activeElement?.matches('input,textarea') || (innerWidth === wide && innerHeight === tall)) return; wide = innerWidth; tall = innerHeight; draw(); });
@@ -397,6 +397,10 @@ function fill() {
     const own = st.pieces.filter((p) => !p.sample), names = new Set(own.map((p) => p.name)), add = readClothes(JSON.stringify(b.clothes)).map((p, i) => ({ ...p, id: `${b.id}-${i + 1}`, at: b.id })).filter((p) => !names.has(p.name));
     if (add.length) { if (!own.length) st.on = {}; drop(new Set(st.pieces.filter((p) => p.sample).map((p) => p.id))); st.pieces.push(...add); st.started = true; }
     save();
+  }
+  for (const f of FIXES) {
+    if (st.got.includes(f.id)) continue; st.got = [...st.got, f.id];
+    const p = st.pieces.find((x) => x.id === f.piece) || st.pieces.find((x) => !x.sample && x.name === f.name); if (p) Object.assign(p, f.set); save();
   }
 }
 const begin = () => { if (st.started) { newDay(); if (!ui.sheet) askYesterday(); } draw(); };

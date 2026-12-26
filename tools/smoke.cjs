@@ -3,7 +3,7 @@ const path = require('path'), http = require('http'), fs = require('fs'), { exec
 let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const root = path.join(__dirname, '..'), out = process.argv[2] || '/tmp/fit'; fs.mkdirSync(out, { recursive: true });
 const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
-const srv = http.createServer((q, r) => { if (q.url === '/clothes.js' && !srv.full) { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end('export const BATCHES = [], ME = null;'); return; } const f = path.join(root, q.url === '/' ? 'index.html' : path.normalize(q.url.split('?')[0])); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[f.split('.').pop()] || 'text/plain' }); r.end(d); }); });
+const srv = http.createServer((q, r) => { if (q.url === '/clothes.js' && !srv.full) { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end('export const BATCHES = [], FIXES = [], ME = null;'); return; } const f = path.join(root, q.url === '/' ? 'index.html' : path.normalize(q.url.split('?')[0])); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[f.split('.').pop()] || 'text/plain' }); r.end(d); }); });
 (async () => {
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const URL = `http://127.0.0.1:${srv.address().port}/`, bad = [], b = await pw.chromium.launch();
   const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad.push(m); };

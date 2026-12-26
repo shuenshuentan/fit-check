@@ -246,7 +246,7 @@ export function readClothes(text) {
     const kind = Object.keys(KINDS).find((k) => k === low(x.kind)) || Object.keys(TYPES).find((k) => TYPES[k].some((t) => low(t) === low(x.type))); if (!kind) return [];
     const type = TYPES[kind].find((t) => low(t) === low(x.type)) || TYPES[kind][0], p = { kind, type, ...defaults(kind, type) };
     p.hex = /^#[0-9a-f]{6}$/i.test(x.hex) ? x.hex : (COLOURS.find((c) => low(c[0]) === low(x.colour)) || COLOURS[5])[1];
-    p.pattern = PATTERNS.find((t) => low(t) === low(x.pattern)) || 'Plain'; if (x.thin === true) p.thin = true; // thin stripes that run up and down
+    p.pattern = PATTERNS.find((t) => low(t) === low(x.pattern)) || 'Plain'; if (x.thin === true) p.thin = true; if (/^#[0-9a-f]{6}$/i.test(x.collar)) p.collar = x.collar; // thin stripes that run up and down
     for (const [k, , opts] of asks(p)) p[k] = opts.find((o) => low(o) === low(x[k])) || p[k];
     p.name = String(x.name || nearest(p.hex)[0] + ' ' + type).replace(/[<>]/g, '').slice(0, 28);
     if ([0, 1, 2].includes(x.feel)) p.feel = x.feel;

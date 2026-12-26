@@ -29,5 +29,8 @@ export const BATCHES = [{ id: '2026-12-23', clothes: [
   {"name":"Striped Oxford shirt","type":"Shirt","hex":"#FBFBF9","fit":"Loose","pattern":"Stripes","thin":true}
 ] }];
 
+// Details that came later for something in an old batch. Each goes in once per phone, onto the piece with that id or name.
+export const FIXES = [{ id: 'fix-1', piece: '2026-12-23-7', name: 'Tan Levi’s jacket', set: { collar: '#4A2E1E' } }];
+
 // Answers for the Me page, used only where nothing has been answered yet. Skin 1 is medium to tan, metal 1 is silver.
 export const ME = { shape: 'inverted', bust: true, petite: true, skin: 1, metal: 1 };
