@@ -14,6 +14,10 @@ const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/
     async () => { const g = await open({ v: 1, started: true, pieces: [], me: { shape: 'round' } }); await g.click('nav >> text=Me'); await g.click('text=Deep'); const s = await S(g); ok(s.pieces.length === n && s.me.shape === 'round' && s.me.skin === 2 && !s.me.bust, 'an empty closet is filled and Me answers are kept'); },
     async () => { const s = await S(await open({ v: 1, started: true, pieces: all.map((c, i) => mine(c.name, { id: 'p' + i, feel: 2 })) })); ok(s.pieces.length === n && s.pieces.every((p) => p.feel === 2), 'a pasted list isn’t doubled or changed'); },
     async () => { const s = await S(await open({ v: 1, started: true, pieces: [mine('My own knit'), mine('A sample', { sample: true })] })); ok(s.pieces.length === n + 1 && s.pieces[0].name === 'My own knit', 'my own pieces stay, samples go'); },
+    async () => { // a phone that has the first batch, with changes made since, gets only the new one
+      const g = await open(), was = await S(g), old = BATCHES[0], k = was.pieces.filter((p) => p.at === old.id); k[0].feel = 2; k[1].name = 'Renamed'; k.splice(5, 1); const on = { top: k[0].id, bottom: k.find((p) => p.kind === 'bottom').id, shoe: k.at(-1).id };
+      const s = await S(await open({ ...was, pieces: k, got: ['me', old.id], sets: [Object.values(on)], on: { ...was.on, layer: undefined, ...on } })), fresh = s.pieces.slice(k.length);
+      ok(JSON.stringify(s.pieces.slice(0, k.length)) === JSON.stringify(k) && s.sets.length === 1, 'new clothes leave old ones as they were'); ok(fresh.length === n - old.clothes.length && fresh.every((p) => p.at !== old.id), 'and only the new ones go in'); ok(Object.keys(on).every((x) => s.on[x] === on[x]), 'and today’s outfit stays on'); },
   ];
   (await Promise.allSettled(tests.map((t) => t()))).forEach((r) => r.reason && bad.push(r.reason.message));
   await b.close(); srv.close(); console.log(bad.length ? '\nPROBLEMS\n' + bad.join('\n') : '\nall good'); process.exit(bad.length ? 1 : 0);

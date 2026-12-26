@@ -240,7 +240,7 @@ export function readClothes(text) {
     const kind = Object.keys(KINDS).find((k) => k === low(x.kind)) || Object.keys(TYPES).find((k) => TYPES[k].some((t) => low(t) === low(x.type))); if (!kind) return [];
     const type = TYPES[kind].find((t) => low(t) === low(x.type)) || TYPES[kind][0], p = { kind, type, ...defaults(kind, type) };
     p.hex = /^#[0-9a-f]{6}$/i.test(x.hex) ? x.hex : (COLOURS.find((c) => low(c[0]) === low(x.colour)) || COLOURS[5])[1];
-    p.pattern = PATTERNS.find((t) => low(t) === low(x.pattern)) || 'Plain';
+    p.pattern = PATTERNS.find((t) => low(t) === low(x.pattern)) || 'Plain'; if (x.thin === true) p.thin = true; // thin stripes that run up and down
     for (const [k, , opts] of asks(p)) p[k] = opts.find((o) => low(o) === low(x[k])) || p[k];
     p.name = String(x.name || nearest(p.hex)[0] + ' ' + type).replace(/[<>]/g, '').slice(0, 28);
     if ([0, 1, 2].includes(x.feel)) p.feel = x.feel;
@@ -264,7 +264,8 @@ function best(all, me, n, seed = '', used = new Map()) {
 }
 // Each look is a way to put an outfit together. `is` gets the jacket, the top or dress, the bottoms and the shoes.
 const LOOKS = [
-  { id: 'jeans', t: 'White tee and jeans', tip: 'Tuck just the front of the tee in, so your waist shows.', is: (j, a, b) => !j && b?.type === 'Jeans' && (a.pattern || 'Plain') === 'Plain' && lightness(b) < 0.8 && lightness(a) > 0.85 },
+  { id: 'jeans', t: 'White tee and jeans', tip: 'Tuck just the front of the tee in, so your waist shows.', is: (j, a, b) => !j && a.type !== 'Shirt' && b?.type === 'Jeans' && (a.pattern || 'Plain') === 'Plain' && lightness(b) < 0.8 && lightness(a) > 0.85 },
+  { id: 'shirt', t: 'Crisp shirt and jeans', tip: 'Tuck in just the front and roll the sleeves, so your waist and wrists show.', is: (j, a, b) => !j && a.type === 'Shirt' && b?.type === 'Jeans' },
   { id: 'walk', t: 'Long walk', tip: 'Everything here moves with you. Take a layer for when you stop.', is: (j, a, b, s) => !j && [a, b, s].every((p) => p && usesOf(p).includes('active')) },
   { id: 'jacket', t: 'Jacket weather', tip: 'Leave the jacket open, so the lighter top makes a long line down the middle.', is: (j, a) => j && lightness(a) > lightness(j) + 0.15 },
   { id: 'earth', t: 'Earthy', tip: 'Keep everything else plain and let the colour of the bottoms do the work.', is: (j, a, b) => !j && b && named(b, 'Brown', 'Olive', 'Beige', 'Cream', 'Camel', 'Rust', 'Sage') },

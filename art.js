@@ -74,7 +74,7 @@ const L = (d, s, w = 2.5) => `<path d="${d}" fill="none" stroke="${s}" stroke-wi
 let clipId = 0;
 function pattern(p, body) {
   if (!p.pattern || p.pattern === 'Plain') return '';
-  const c = p.hex2 || (lum(p.hex) > 0.62 ? '#26365C' : '#FBFBF9'), id = 'c' + (++clipId); let s = '';
+  const c = p.hex2 || (lum(p.hex) > 0.62 ? (p.thin ? '#3E6FB0' : '#26365C') : '#FBFBF9'), id = 'c' + (++clipId); let s = '';
   if (p.pattern === 'Stripes' && p.thin) for (let x = 10; x < 200; x += 9) s += `<path d="M${x} 0V240" stroke="${c}" stroke-width="2.2"/>`;
   else if (p.pattern === 'Stripes') for (let y = 24; y < 240; y += 21) s += `<path d="M0 ${y}H200" stroke="${c}" stroke-width="8"/>`;
   if (p.pattern === 'Checks') { for (let y = 10; y < 240; y += 26) s += `<path d="M0 ${y}H200" stroke="${c}" stroke-width="10" opacity=".55"/>`; for (let x = 6; x < 200; x += 26) s += `<path d="M${x} 0V240" stroke="${c}" stroke-width="10" opacity=".55"/>`; }

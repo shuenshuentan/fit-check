@@ -21,6 +21,12 @@ export const BATCHES = [{ id: '2026-12-23', clothes: [
   {"name":"Suede Birkenstocks","type":"Flats","hex":"#91847A"},
   {"name":"On trainers","type":"Trainers","hex":"#FBFBF9","for":["Everyday","Active"]},
   {"name":"Black Keens","type":"Sandals","hex":"#2B2B2E","for":["Active"]}
+] }, { id: '2026-12-26', clothes: [
+  {"name":"Grey cocoon pants","type":"Trousers","hex":"#55565B","fit":"Barrel"},
+  {"name":"White Oxford shirt","type":"Shirt","hex":"#FBFBF9","fit":"Loose"},
+  {"name":"Pink Oxford shirt","type":"Shirt","hex":"#EFA3BC","fit":"Loose"},
+  {"name":"Blue Oxford shirt","type":"Shirt","hex":"#A9C4E6","fit":"Loose"},
+  {"name":"Striped Oxford shirt","type":"Shirt","hex":"#FBFBF9","fit":"Loose","pattern":"Stripes","thin":true}
 ] }];
 
 // Answers for the Me page, used only where nothing has been answered yet. Skin 1 is medium to tan, metal 1 is silver.
