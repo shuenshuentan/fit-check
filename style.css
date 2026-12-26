@@ -102,6 +102,14 @@ main:has(.sheet .go)~#say{bottom:calc(var(--low) + 78px)}main:has(.sheet .go)~#s
 .wide:has(.sheet .go) #say{left:0;right:0;width:min(620px,100%);margin:auto;bottom:calc(4% + 78px)}
 .wide .hey>div:last-child{display:flex;flex-direction:column}.wide .hey .big{max-width:none}
 .wide .blocks>:last-child:nth-child(odd){grid-column:1/-1}
+/* an iPad held sideways: the outfit in columns, and the tabs at the top right */
+.cols nav{position:absolute;top:var(--top);right:env(safe-area-inset-right);height:70px;padding:0 14px;gap:12px;align-items:center}.cols nav button{padding:12px 14px}
+.cols .modes{height:70px;justify-content:flex-start;gap:4px;padding:8px 14px}.cols .bar{height:70px}
+.cols .mast{height:70px;flex:none;display:flex;align-items:center;padding-left:18px}.cols .mast .modes{margin-left:18px}@media (max-width:1100px){.cols .mast .word{width:172px}.cols .mast .modes{margin-left:8px}.cols .mast .modes{padding-inline:4px}.cols .mast .modes button{padding:0 14px!important}.cols nav{gap:4px}}.cols .is-today .bands{flex-direction:row}.cols .slot{width:auto;height:100%}
+.cols .verdict{height:calc(92px + var(--low));padding-bottom:var(--low)}.cols .verdict .do{flex:none;width:540px}.cols .verdict .top{max-width:none}.cols .verdict .do .big{height:62px}
+.cols .bar .r{position:absolute;right:22px;top:calc(var(--top) + 82px);z-index:1}.cols .bar:not(:has(+.modes)){height:140px;align-items:flex-start;padding-top:7px}.cols .page>.bar+.modes{height:70px;padding:8px 14px}.cols .bar:not(:has(+.modes)) .r{right:auto;left:18px}
+.cols .go.in{padding-bottom:calc(var(--low) + 12px)}
+.cols:not(:has(.sheet)) #say{top:var(--top);bottom:auto}.cols:not(:has(.sheet)) #say div{height:70px;min-height:0;padding-bottom:4px;animation-name:fall}@keyframes fall{from{transform:translateY(-100%)}}
 /* the tabs down the left */
 .side main{flex-direction:row}.side nav{order:-1;width:var(--rail);flex-direction:column;justify-content:center;gap:18px;padding:0 6px var(--low)}.side nav button{align-self:center}
 .side:not(:has(.sheet)) #say{left:calc(var(--rail) + env(safe-area-inset-left))}

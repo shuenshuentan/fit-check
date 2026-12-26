@@ -1,7 +1,7 @@
 // node tools/test.mjs. Checks the advice without a browser.
 import assert from 'node:assert/strict';
 import * as R from '../rules.js';
-import { band, split, grounds } from '../art.js';
+import { band, column, split, grounds } from '../art.js';
 import { BATCHES } from '../clothes.js';
 import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -37,6 +37,7 @@ assert.deepEqual(split('Navy jacket'), ['NAVY', 'JACKET']); assert.equal(split('
 for (const kind of Object.keys(R.TYPES)) for (const type of R.TYPES[kind]) for (const pattern of R.PATTERNS) {
   const p = { id: 'a', name: 'My ' + type, kind, type, hex: '#CC2430', pattern, ...R.defaults(kind, type) };
   for (const [k, , all] of R.asks(p)) for (const a of all) for (const h of [90, 250, 560]) assert.ok(!/NaN|undefined/.test(band({ ...p, [k]: a }, h, grounds([p])[0])), type + k + a);
+  for (const [w, h] of [[200, 520], [470, 658], [820, 860]]) assert.ok(!/NaN|undefined/.test(column(p, w, h, grounds([p])[0])), type + ' column');
 }
 // Quiet colours are told apart: light with dark, one colour, warm with blue, and two darks that nearly match.
 const T = (hex, x) => ({ kind: 'top', type: 'T-shirt', hex, len: 'Hip', fit: 'Skims', ...x }), B = (hex, x) => ({ kind: 'bottom', type: 'Trousers', hex, fit: 'Straight', ...x }), W = { kind: 'shoe', type: 'Trainers', hex: '#FBFBF9' };
