@@ -181,6 +181,12 @@ export const IDEAS = [
   I('a-shorts', 'Active shorts', 'bottom', 'Shorts', '', 'For hot days when long pants are too much. The slits at the sides let you move.', 'They don’t ride up when you walk fast.', { hex: '#4A4D55', use: ['active'], summer: true,
     buy: [{ name: 'Ultra Stretch Active Shorts', code: '483294', note: 'Quick to dry, with two side pockets and a zipped one, in dark grey, black, white and blue.', find: 'ULTRA STRETCH ACTIVE SHORTS' }] }),
 ];
+// The one line shown with each idea. The rest is a tap away.
+export const SHORT = {
+  'i-vknit': 'Opens up your neckline.', 'i-widetrs': 'Balances your shoulders.', 'i-shortjkt': 'Ends right at your waist.', 'i-scoop': 'Your usual tee, with an open neck.', 'i-wrap': 'A whole outfit in one piece.', 'i-highjean': 'Goes with anything you tuck in.',
+  'i-skirt': 'Dresses up a plain tee.', 'i-skimtop': 'Smart without clinging.', 'i-widetop': 'Brings the eye up to your face.', 'i-fitted': 'Neat under any jacket.', 'i-cardi': 'A pop of red for plain outfits.', 'i-shirt': 'Thin stripes make a long line.',
+  'i-puff': 'Warm, but still short.', 'i-flats': 'Makes jeans look dressed up.', 'a-flare': 'Stretchy, and wide at the ankle.', 'a-bra': 'One less layer when you work out.', 'a-zip': 'Keeps the sun off on walks.', 'a-shorts': 'For hot days.',
+};
 // The exact piece on Uniqlo Hong Kong's site, or a search there for ones like it.
 export const uniqlo = (b) => b.page ? `https://www.uniqlo.com.hk/en_GB/product-detail.html?productCode=${b.page}` : `https://m.uniqlo.com.hk/en_GB/search?description=${encodeURIComponent(b.find)}`;
 // What already does the job of an idea, going by shape and not by name: barrel jeans count as wide trousers.

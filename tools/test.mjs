@@ -27,6 +27,7 @@ assert.ok(R.IDEAS.every((i) => !R.ideas({ ...me, shape: '' }, [{ hex: '#9C2A52',
 assert.deepEqual(all.filter((i) => !left([{ type: 'Jeans', fit: 'Barrel' }]).includes(i)).sort(), ['i-highjean', 'i-widetrs']); assert.ok(left([{ type: 'Jeans', fit: 'Barrel', for: ['Active'] }]).includes('a-flare'));
 assert.deepEqual(all.filter((i) => !left([{ type: 'Denim jacket' }]).includes(i)), ['i-shortjkt']); assert.deepEqual(left([{ type: 'T-shirt' }]).sort(), [...all].sort());
 assert.deepEqual(left(BATCHES[0].clothes).sort(), ['i-vknit', 'i-scoop', 'i-wrap', 'i-skirt', 'i-skimtop', 'a-flare', 'a-bra', 'a-zip', 'a-shorts', 'i-cardi', 'i-shirt', 'i-puff', 'i-flats'].sort());
+assert.ok(R.IDEAS.every((i) => R.SHORT[i.id]?.length < 40), 'every idea has one short line');
 // Ideas follow the group picked on Today, and every link goes to Uniqlo.
 const mode = (m) => R.ideas(me, R.readClothes(JSON.stringify(BATCHES[0].clothes)), [], [], m).map((i) => i.id);
 assert.deepEqual(mode('active').sort(), ['a-bra', 'a-flare', 'a-shorts', 'a-zip']); assert.ok(!mode('day').some((i) => i.startsWith('a-'))); assert.ok(mode('work').length > 4 && !mode('work').includes('i-scoop'));

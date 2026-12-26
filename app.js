@@ -2,9 +2,9 @@
 import { checks, ring, blob, band, column, grounds, plain, word, icon, garment, GROUND, dist, hex as toHex, hash } from './art.js';
 import { connect } from './cloud.js';
 import { BATCHES, ME } from './clothes.js';
-import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, adds, SAMPLES, readClothes, outer, uniqlo, suitsMe, looks, judge } from './rules.js';
+import { COLOURS, nearest, KINDS, TYPES, USES, usesOf, PATTERNS, asks, defaults, palette, check, mood, pick, outfitKey, ideas, IDEAS, SHORT, adds, SAMPLES, readClothes, outer, uniqlo, suitsMe, looks, judge } from './rules.js';
 
-const VERSION = 24; // the same number as in sw.js
+const VERSION = 25; // the same number as in sw.js
 const KEY = 'fit-check-v1', $ = (s) => document.querySelector(s);
 const fresh = () => ({ v: 1, started: false, mode: '', got: [], pieces: [], sets: [], wears: [], asked: '', on: {}, me: { shape: '', bust: false, petite: false, skin: -1, metal: -1, white: 1, moved: {} }, ideas: { no: [], list: [] }, shop: [] });
 const tidy = (d) => { const f = fresh(); return { ...f, ...d, me: { ...f.me, ...d?.me }, ideas: { ...f.ideas, ...d?.ideas } }; };
@@ -91,35 +91,46 @@ function reasons(o) {
   ${!palette(st.me).length && !good.length && !tweak.length ? '<div class="b blue"><h2>Does it suit me?</h2><p class="soft">Tell me your colours on the Me page, and I’ll say.</p></div>' : ''}
   <div class="b ink"><button class="big dim" data-a="set" style="flex:none">${set ? 'Stop keeping it' : 'Keep this outfit'}</button></div>`;
 }
-const whySheet = () => { const o = wearing(); return `${figure(list(o))}<div class="scroll">${reasons(o)}</div><div class="go"><button class="big dim" data-a="another">Pick another</button><button class="big" data-a="close">Back</button></div>`; };
-const figure = (ps, fresh) => { const g = grounds(ps); return `<div class="set" style="background:linear-gradient(90deg,${ps.map((p, i) => `${g[i][0]} ${i * 100 / ps.length}% ${(i + 1) * 100 / ps.length}%`).join(',')});flex:none">${ps.map((p) => p.id === fresh ? `<span>${icon(p, 100, 112)}<b>New</b></span>` : icon(p, 100, 112)).join('')}</div>`; };
+const whySheet = () => { const o = wearing(); return `${figure(list(o), { on: ['green', 'orange', 'blue', 'yellow'] })}<div class="scroll">${reasons(o)}</div><div class="go"><button class="big dim" data-a="another">Pick another</button><button class="big" data-a="close">Back</button></div>`; };
+// An outfit in a row of boxes. No box may match one it touches: `on` has the colours all along the top and bottom,
+// `up` the boxes of the row above, and `left` what is beside its first box. Its own colours are left in figure.got.
+function figure(ps, { fresh, on = [], up = [], left } = {}) {
+  const n = ps.length, g = grounds(ps, [], (i) => [...on, ...up.filter((_, j) => j / up.length < (i + 1) / n && (j + 1) / up.length > i / n), ...(i ? [] : [left])]); figure.got = g.map((x) => x[2]);
+  return `<div class="set">${ps.map((p, i) => `<span style="background:${g[i][0]}">${icon(p, 100, 112)}${p.id === fresh ? '<b>New</b>' : ''}</span>`).join('')}</div>`;
+}
+// Outfits stacked on top of each other.
+const stack = (os, x) => { let up = x.up || []; return os.map((o) => { const h = figure(o, { ...x, up }); up = figure.got; return h; }).join(''); };
 
 // ---------- closet
+const perRow = () => { const r = room(); return r.wide ? Math.max(1, Math.floor(r.page / 320)) : 1; }; // outfits side by side
 const TALL = { layer: 304, top: 304, dress: 304, bottom: 250, shoe: 150 };
 function closetPage() {
   const sample = st.pieces.some((p) => p.sample), sets = ui.view === 'sets';
   let html = '';
   if (sets) {
     const all = st.sets.map((ids, i) => [ids.map(byId).filter(Boolean), i]).filter(([ps, i]) => ps.length === st.sets[i].length);
-    html = all.map(([ps, i]) => `<button data-a="useset" data-v="${i}" aria-label="Wear ${esc(ps.map((p) => p.name).join(', '))}">${figure(ps)}</button>`).join('') ;
+    const had = [], cols = perRow();
+    html = all.map(([ps, i], n) => { const f = figure(ps, { up: had[n - cols], left: n % cols ? had[n - 1].at(-1) : '' }); had.push(figure.got); return `<button data-a="useset" data-v="${i}" aria-label="Wear ${esc(ps.map((p) => p.name).join(', '))}">${f}</button>`; }).join('');
     if (html) html = `<div class="b ink all"><h2>Kept</h2></div>${html}<div class="b ink all"><h2>More from your closet</h2></div>`;
     html += looksHtml();
   } else {
     if (sample) html += '<div class="note"><span class="soft">These are sample clothes.</span><button class="pill" data-a="nosample">Remove</button></div>';
     const r = room(), short = r.side ? r.page : Math.min(r.page, r.h), cols = r.page < 700 ? 2 : Math.max(3, Math.min(4, Math.round(short / 250))); // the same both ways up
-    let last = []; html += `<div class="grid" style="grid-template-columns:repeat(${cols},1fr)">`;
+    let last = []; const up = Array(cols).fill(sample ? 'yellow' : ''); // the colours of the row above
+    html += `<div class="grid" style="grid-template-columns:repeat(${cols},1fr)">`;
     for (const [k, label] of [['top', 'TOPS'], ['layer', 'JACKETS'], ['bottom', 'BOTTOMS'], ['shoe', 'SHOES']]) {
       const ps = row(k), left = (cols - ps.length % cols) % cols;
-      ps.forEach((p) => { const g = grounds([p], last)[0]; last = [...last, g[2]].slice(-3); html += `<button data-a="open" data-v="${p.id}" aria-label="${esc(p.name)}">${band(p, TALL[k], g)}</button>`; });
+      ps.forEach((p, i) => { const c = i % cols, g = grounds([p], last, () => [up[c], c && up[c - 1]])[0]; last = [...last, g[2]].slice(-3); up[c] = g[2]; html += `<button data-a="open" data-v="${p.id}" aria-label="${esc(p.name)}">${band(p, TALL[k], g)}</button>`; });
+      up.fill('', cols - (left || cols));
       html += `<button style="grid-column:span ${left || cols}" data-a="add" data-v="${k}" aria-label="Add ${label.toLowerCase()}">${left ? plain(left > 2 ? ['+ ADD ' + label] : ['+ ADD', label], TALL[k] / 2, '#141414', '#fff', 195 * left, cols > 2 ? 'meet' : 'slice', 330) : plain(['+ ADD ' + label], cols > 2 ? 60 : 84, '#141414', '#fff', 195 * cols, 'slice', 330)}</button>`;
     }
     html += '</div>';
   }
-  return `<div class="bar">${word('Closet', 178, 56, '#fff', 0)}<div class="r"><button class="pill ${sets ? '' : 'dim'}" data-a="view" aria-pressed="${sets}">Outfits</button><button class="pill" data-a="add" data-v="top">Add</button></div></div>${modes()}<div class="scroll ${sets ? 'looks' : ''}">${html}</div>`;
+  return `<div class="bar">${word('Closet', 178, 56, '#fff', 0)}<div class="r"><button class="pill ${sets ? '' : 'dim'}" data-a="view" aria-pressed="${sets}">Outfits</button><button class="pill" data-a="add" data-v="top">Add</button></div></div>${modes()}<div class="scroll ${sets ? 'looks' : ''}" style="--n:${perRow()}">${html}</div>`;
 }
 function pieceSheet(id) {
   const p = byId(id), n = st.wears.filter((w) => w.ids.includes(id)).length, c = check(p, st.me);
-  return `<div class="scroll">${band(p, room().wide ? 190 : 304, grounds([p])[0])}<div class="b blue"><h2>Wear it for</h2>${uses(p, 'use')}</div>
+  return `<div class="scroll">${band(p, room().wide ? 190 : 304, grounds([p], [], () => ['blue'])[0])}<div class="b blue"><h2>Wear it for</h2>${uses(p, 'use')}</div>
   ${c.good.length || c.tweak.length ? `<div class="b ${c.tweak.length ? 'yellow' : 'green'}">${[...c.good, ...c.tweak].map((t) => `<p class="soft">${esc(t)}</p>`).join('')}</div>` : ''}
   ${p.photo ? `<img src="${p.photo}" alt="Your photo of it" style="width:100%;max-height:340px;object-fit:cover">` : ''}
   <div class="b ink"><p class="soft">${n ? `Worn ${n === 1 ? 'once' : n + ' times'}.` : 'Not worn yet.'}</p><button class="txt" data-a="remove" data-v="${id}">Remove from closet</button></div></div>
@@ -134,11 +145,11 @@ function startForm(k, p) {
 }
 const autoName = (p) => `${nearest(p.hex)[0]} ${p.type === 'Trousers' || p.type === 'Jeans' ? p.type : p.type === 'T-shirt' ? 'tee' : p.type.toLowerCase()}`.replace(/ (\w)/, (_, c) => ' ' + c.toLowerCase());
 const formName = () => { const { p, named } = ui.form; return named && p.name?.trim() ? p.name.trim() : autoName(p); };
-function heroArt() { const p = { ...ui.form.p, name: formName() }; return band(p, 252 * 390 / room().sheet, grounds([p])[0]); }
+function heroArt() { const p = { ...ui.form.p, name: formName() }; return band(p, 252 * 390 / room().sheet, grounds([p], [], () => ['blue', 'teal', 'yellow', 'green', 'orange', 'purple'])[0]); } // everything that scrolls up to it
 function advice() {
   const p = ui.form.p, c = check(p, st.me);
   if (!c.good.length && !c.tweak.length) return '';
-  return `<div class="b ${c.tweak.length ? 'yellow' : 'green'}"><h2>${c.tweak.length ? 'Worth a tweak' : 'Should work well on you'}</h2><p class="soft">${esc((c.tweak.length ? c.tweak : c.good).slice(0, 2).join(' '))}</p></div>`;
+  return `<div class="b ${c.tweak.length ? 'orange' : 'green'}"><h2>${c.tweak.length ? 'Worth a tweak' : 'Should work well on you'}</h2><p class="soft">${esc((c.tweak.length ? c.tweak : c.good).slice(0, 2).join(' '))}</p></div>`;
 }
 const opts = (name, all, cur) => `<div class="opts" role="group" aria-label="${name}">${all.map((o) => `<button data-a="f" data-k="${name}" data-v="${o}" aria-pressed="${o === cur}">${name === 'kind' ? KINDS[o] : o}</button>`).join('')}</div>`;
 function formSheet() {
@@ -171,44 +182,51 @@ async function readPhoto(file) {
 }
 
 // ---------- ideas
-const goesLine = (r) => r.of ? `It goes with ${r.goes === r.of ? 'all' : r.goes || 'none'} of your ${r.of > 1 && r.goes < r.of ? r.of + ' ' : ''}${WORDS[r.with][1]}.${r.outfits.length ? ' Here’s how I’d wear it.' : ''}` : `Add some ${WORDS[r.with][1]} to your closet and I’ll show you what it goes with.`;
+const goesLine = (r) => r.of ? `It goes with ${r.goes === r.of ? 'all' : r.goes || 'none'} of your ${r.of > 1 && r.goes < r.of ? r.of + ' ' : ''}${WORDS[r.with][1]}.` : `Add some ${WORDS[r.with][1]} to your closet and I’ll show you what it goes with.`;
+const ideaNow = () => { const all = ideas(st.me, st.pieces, st.ideas.no, st.ideas.list, mode()); return all[ui.idea % Math.max(all.length, 1)]; };
+// One picture, one line and two outfits. Everything else about an idea is in ideaSheet, a tap away.
 function ideasPage() {
-  const all = ideas(st.me, st.pieces, st.ideas.no, st.ideas.list, mode()), i = all[ui.idea % Math.max(all.length, 1)], saved = st.ideas.list.map((id) => IDEAS.find((x) => x.id === id)).filter(Boolean);
-  const n = saved.length + st.shop.length, mine = n ? `<button class="pill dim" data-a="mylist">My list (${n})</button>` : '';
-  const head = `<div class="bar ib">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div>${modes()}<div class="scroll"><label class="strip" aria-label="In a shop? Take a photo and see if it suits you">${plain(['SNAP IT IN A SHOP'], 62, '#C3B0F7', '#2E1270', 390, 'meet')}<input type="file" accept="image/*" id="snap"></label>`;
+  const i = ideaNow(), rm = room(), n = st.ideas.list.length + st.shop.length, mine = n ? `<button class="pill dim" data-a="mylist">My list (${n})</button>` : '', snap = '<input type="file" accept="image/*" id="snap" aria-label="In a shop? Take a photo and see if it suits you">';
+  const head = rm.cols ? `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}<div class="r">${mine}<label class="pill">Snap it in a shop${snap}</label></div></div>${modes()}<div class="scroll">` : `<div class="bar">${word('Ideas', 150, 56, '#fff', 1)}${mine}</div>${modes()}<div class="scroll"><label class="strip">${plain(['SNAP IT IN A SHOP'], 62, '#C3B0F7', '#2E1270', 390, 'meet')}${snap}</label>`;
   if (!i) return `${head}<div class="b green fill"><h1>That’s everything for now</h1><p class="soft">You’ve seen every idea ${mode() ? 'for ' + USES[mode()].toLowerCase() + ' wear' : 'that suits you'}, or you already have something like it.</p>${st.ideas.no.length ? '<button class="big" style="flex:none" data-a="again">Show the ones I skipped</button>' : ''}</div></div>`;
-  const g = grounds([i])[0], r = judge(i, st.me, st.pieces), why = adds(i, st.pieces);
-  const art = `<div style="background:${g[0]};flex:none">${band(i, 270, g)}</div>`, worn = r.outfits.map((o) => figure(o, i.id)).join('');
-  const add = `<div class="b green"><h2>What it adds</h2>${why.map((t) => `<p class="soft">${t}</p>`).join('')}<p class="soft">${goesLine(r)}</p></div>`;
-  const suits = `<div class="b orange"><h2>${st.me.shape ? 'Why it could suit you' : 'Why it’s useful'}</h2><p class="soft">${i.why}</p><p>Fit check: ${i.tip[0].toLowerCase() + i.tip.slice(1)}</p></div>${shop(i)}`;
-  return `${head}${room().page >= 700 ? `<div class="duo"><div>${art}${worn}</div><div>${add}${suits}</div></div>` : art + add + worn + suits}</div>
+  const g = grounds([i], [], () => ['purple', 'pink'])[0], r = judge(i, st.me, st.pieces);
+  const art = rm.cols ? column(i, rm.page * 0.46, rm.h - 140 - ($('.go.in')?.offsetHeight || 78), g) : `<div style="background:${g[0]};flex:none">${band(i, 240, g)}</div>`;
+  const words = `<div class="b ink"><h1>${SHORT[i.id]}</h1><p class="soft">${goesLine(r)}</p><div class="acts">${i.buy ? `<a class="pill" href="${uniqlo(i.buy[0])}" target="_blank" rel="noopener">${i.buy[0].page ? 'See it at Uniqlo' : 'Find it at Uniqlo'}</a>` : ''}<button class="pill dim" data-a="idea">Tell me more</button></div></div>`;
+  const worn = stack(r.outfits.slice(0, 2), { on: ['pink'], left: rm.cols ? g[2] : '' });
+  return `${head}${rm.cols ? `<div class="duo">${art}<div>${words}${worn}</div></div>` : art + words + worn}</div>
   <div class="go in"><button class="big dim" data-a="ideano" data-v="${i.id}">Not for me</button><button class="big" data-a="ideayes" data-v="${i.id}">I’d wear it</button></div>`;
+}
+function ideaSheet() {
+  const i = ideaNow(); if (!i) return ''; const why = adds(i, st.pieces), li = (t) => `<p class="soft">${t}</p>`;
+  return `<div class="scroll">${band(i, room().wide ? 170 : 220, grounds([i], [], () => ['green', 'pink'])[0])}${why.length ? `<div class="b green"><h2>What it adds</h2>${why.map(li).join('')}</div>` : ''}
+  <div class="b blue"><h2>${st.me.shape ? 'Why it could suit you' : 'Why it’s useful'}</h2>${li(i.why)}${i.kind !== 'bottom' && palette(st.me).length && suitsMe(i.hex, st.me) ? li(`${nearest(i.hex)[0]} is close to one of your colours.`) : ''}</div><div class="b yellow"><h2>Fit check</h2>${li(i.tip)}</div>
+  ${i.buy ? `<div class="b ink"><h2>At Uniqlo</h2>${i.buy.map((b) => `<div><p>${b.name}${b.code ? ` (${b.code})` : ''}</p><p class="soft">${b.note}</p><a class="txt" href="${uniqlo(b)}" target="_blank" rel="noopener">${b.page ? 'See it at Uniqlo' : 'Search for it at Uniqlo'}</a></div>`).join('')}</div>` : ''}</div><div class="go"><button class="big" data-a="close">Back</button></div>`;
 }
 // Whole outfits from the closet.
 function looksHtml() {
-  const all = looks(st.me, now(), ui.shuffle), C = ['yellow', 'blue', 'pink', 'teal', 'orange', 'green'];
+  const all = looks(st.me, now(), ui.shuffle), C = ['yellow', 'blue', 'pink', 'teal', 'orange', 'green', 'purple', 'lime', 'indigo'], cols = perRow(), low = [], ends = []; // `low` has the colours of the words, and `ends` the last box of each outfit
   if (!all.length) return '<div class="b green fill"><h1>No outfits yet</h1><p class="soft">Add a top, bottoms and shoes, and I’ll put them together for you.</p></div>';
   return all.map((l, n) => {
     const ids = l.ps.map((p) => p.id), kept = st.sets.some((s) => same(s, ids));
-    return `<section>${figure(l.ps)}<div class="b ${C[n % 6]}"><h2>${l.t}</h2><p class="soft">${esc(l.ps.map((p) => p.name).join(', '))}</p><p class="soft">${l.tip}</p><div class="acts"><button class="txt" data-a="puton" data-v="${ids.join('+')}">Wear it today</button><button class="txt" data-a="keep" data-v="${ids.join('+')}">${kept ? 'Stop keeping it' : 'Keep it'}</button></div></div></section>`;
+    const first = n % cols === 0, f = figure(l.ps, { on: [low[n - cols]], left: first ? '' : ends[n - 1] }), no = [...figure.got, first ? '' : low[n - 1]], c = [...C.slice(n % 6, 6), ...C.slice(0, n % 6), ...C.slice(6)].find((x) => !no.includes(x)), [bg, fg] = GROUND.find((x) => x[2] === c); ends.push(figure.got.at(-1)); low.push(c);
+    return `<section>${f}<div class="b" style="background:${bg};color:${fg}"><h2>${l.t}</h2><p class="soft">${esc(l.ps.map((p) => p.name).join(', '))}</p><p class="soft">${l.tip}</p><div class="acts"><button class="txt" data-a="puton" data-v="${ids.join('+')}">Wear it today</button><button class="txt" data-a="keep" data-v="${ids.join('+')}">${kept ? 'Stop keeping it' : 'Keep it'}</button></div></div></section>`;
   }).join('') + '<div class="b ink all"><button class="big" style="flex:none" data-a="shuffle">Show me others</button></div>';
 }
 // What I think of something in a shop.
 const SAID = { yes: [['YES', 'TRY IT'], '#C9EE7A', '#1D4628'], maybe: [['WORTH', 'TRYING'], '#FFD25E', '#132C91'], no: [['MAYBE', 'SKIP IT'], '#F0693E', '#430813'] };
 function judgeSheet() {
-  const p = ui.shop; if (!p) return ''; const r = judge(p, st.me, st.pieces), more = adds(p, st.pieces), [t, bg, fg] = SAID[r.k], li = (a) => a.map((x) => `<p class="soft">${esc(x)}</p>`).join(''), saved = st.shop.some((x) => x.id === p.id);
+  const p = ui.shop; if (!p) return ''; const r = judge(p, st.me, st.pieces), more = adds(p, st.pieces), [t, bg, fg] = SAID[r.k], li = (a) => a.map((x) => `<p class="soft">${esc(x)}</p>`).join(''), beside = grounds(r.like, ['pink'], () => ['pink', GROUND.find((x) => x[0] === bg)[2]]), saved = st.shop.some((x) => x.id === p.id);
   return `<div class="said" style="background:${bg}">${ui.big || p.photo ? `<img src="${ui.big || p.photo}" alt="Your photo">` : `<div>${icon(p, 130, 150)}</div>`}${plain(t, 210, bg, fg, Math.round(room().sheet * 0.58))}</div>
-  <div class="scroll">${r.like.length ? `<div class="b pink"><h2>You already have ${r.like.length > 1 ? 'some' : 'one'} like it</h2><div class="with">${r.like.map((q) => `<div><div style="background:${grounds([q], ['pink'])[0][0]}">${icon(q, 80, 84)}</div>${esc(q.name)}</div>`).join('')}</div></div>` : ''}
-  ${r.good.length + more.length ? `<div class="b green"><h2>Why it could work</h2>${li([...more, ...r.good])}</div>` : ''}${r.tweak.length ? `<div class="b yellow"><h2>Check in the mirror</h2>${li(r.tweak)}</div>` : ''}
-  <div class="b blue"><h2>With your clothes</h2><p class="soft">${goesLine(r)}</p></div>${r.outfits.map((o) => figure(o, p.id)).join('')}
+  <div class="scroll">${r.like.length ? `<div class="b pink"><h2>You already have ${r.like.length > 1 ? 'some' : 'one'} like it</h2><div class="with">${r.like.map((q, n) => `<div><div style="background:${beside[n][0]}">${icon(q, 80, 84)}</div>${esc(q.name)}</div>`).join('')}</div></div>` : ''}
+  ${r.good.length + more.length ? `<div class="b green"><h2>Why it could work</h2>${li([...more, ...r.good])}</div>` : ''}${r.tweak.length ? `<div class="b purple"><h2>Check in the mirror</h2>${li(r.tweak)}</div>` : ''}
+  <div class="b blue"><h2>With your clothes</h2><p class="soft">${goesLine(r)}</p></div>${stack(r.outfits, { fresh: p.id, on: ['blue', GROUND.find((x) => x[0] === bg)[2]] })}
   <div class="b ink fill"><p class="soft">This goes by your colours, your shape and what’s in your closet. If you try it on and love it, that counts for more.</p><button class="big dim" style="flex:none" data-a="later">${saved ? 'Remove from my list' : 'Save it to my list'}</button><button class="big dim" style="flex:none" data-a="gotit" data-v="${p.id}">I bought it</button></div></div>
   <div class="go">${ui.form?.shop ? '<button class="big dim" data-a="back">Change it</button>' : ''}<button class="big" data-a="close">Done</button></div>`;
 }
-// Real pieces to look for, with a link to each.
-const shop = (i) => i.buy ? `<div class="b pink"><h2>At Uniqlo</h2>${i.buy.map((b) => `<div><p>${b.name}${b.code ? ` (${b.code})` : ''}</p><p class="soft">${b.note}</p><a class="txt" href="${uniqlo(b)}" target="_blank" rel="noopener">${b.page ? 'See it at Uniqlo' : 'Search for it at Uniqlo'}</a></div>`).join('')}${i.kind !== 'bottom' && palette(st.me).length && suitsMe(i.hex, st.me) ? `<p class="soft">${nearest(i.hex)[0]} is close to one of your colours.</p>` : ''}</div>` : '';
+// What's been saved to look for.
 function listSheet() {
-  const saved = st.ideas.list.map((id) => ({ hex: '#9C2A52', ...IDEAS.find((x) => x.id === id) })).filter((x) => x.name), g = grounds(saved);
-  return `<div class="bar">${word('My list', 180, 56, '#fff', 1)}</div><div class="scroll">${saved.map((i, n) => `<div class="b" style="background:${g[n % 9][0]};color:${g[n % 9][1]};flex-direction:row;align-items:center">${icon(i, 84, 92)}<div style="flex:1"><h2>${i.name}</h2><div style="display:flex;gap:16px;flex-wrap:wrap">${i.buy ? `<a class="txt" href="${uniqlo(i.buy[0])}" target="_blank" rel="noopener">Uniqlo</a>` : ''}<button class="txt" data-a="bought" data-v="${i.id}">I got it</button><button class="txt" data-a="unlist" data-v="${i.id}">Remove</button></div></div></div>`).join('') + st.shop.map((p) => { const s = grounds([p])[0]; return `<div class="b" style="background:${s[0]};color:${s[1]};flex-direction:row;align-items:center">${p.photo ? `<img src="${p.photo}" alt="" style="width:84px;height:92px;object-fit:cover">` : icon(p, 84, 92)}<div style="flex:1"><h2>${esc(p.name)}</h2><div style="display:flex;gap:16px;flex-wrap:wrap"><button class="txt" data-a="look" data-v="${p.id}">Look</button><button class="txt" data-a="gotit" data-v="${p.id}">I got it</button><button class="txt" data-a="unshop" data-v="${p.id}">Remove</button></div></div></div>`; }).join('') || '<div class="b yellow"><h2>Nothing here yet</h2></div>'}</div><div class="go"><button class="big" data-a="close">Back</button></div>`;
+  const saved = st.ideas.list.map((id) => ({ hex: '#9C2A52', ...IDEAS.find((x) => x.id === id) })).filter((x) => x.name), g = []; for (const x of [...saved, ...st.shop]) g.push(grounds([x], g.slice(-3).map((y) => y[2]), () => [g.at(-1)?.[2]])[0]);
+  return `<div class="bar">${word('My list', 180, 56, '#fff', 1)}</div><div class="scroll">${saved.map((i, n) => `<div class="b" style="background:${g[n][0]};color:${g[n][1]};flex-direction:row;align-items:center">${icon(i, 84, 92)}<div style="flex:1"><h2>${i.name}</h2><div style="display:flex;gap:16px;flex-wrap:wrap">${i.buy ? `<a class="txt" href="${uniqlo(i.buy[0])}" target="_blank" rel="noopener">Uniqlo</a>` : ''}<button class="txt" data-a="bought" data-v="${i.id}">I got it</button><button class="txt" data-a="unlist" data-v="${i.id}">Remove</button></div></div></div>`).join('') + st.shop.map((p, n) => { const s = g[saved.length + n]; return `<div class="b" style="background:${s[0]};color:${s[1]};flex-direction:row;align-items:center">${p.photo ? `<img src="${p.photo}" alt="" style="width:84px;height:92px;object-fit:cover">` : icon(p, 84, 92)}<div style="flex:1"><h2>${esc(p.name)}</h2><div style="display:flex;gap:16px;flex-wrap:wrap"><button class="txt" data-a="look" data-v="${p.id}">Look</button><button class="txt" data-a="gotit" data-v="${p.id}">I got it</button><button class="txt" data-a="unshop" data-v="${p.id}">Remove</button></div></div></div>`; }).join('') || '<div class="b yellow"><h2>Nothing here yet</h2></div>'}</div><div class="go"><button class="big" data-a="close">Back</button></div>`;
 }
 
 // ---------- me
@@ -243,7 +261,7 @@ function askYesterday() {
 
 // ---------- drawing the page
 const PAGES = { today: todayPage, closet: closetPage, ideas: ideasPage, me: mePage };
-function sheetHtml() { const s = ui.sheet; return s === 'why' ? whySheet() : s === 'form' ? formSheet() : s === 'list' ? listSheet() : s === 'felt' ? feltSheet() : s === 'judge' ? judgeSheet() : byId(s) ? pieceSheet(s) : ''; }
+function sheetHtml() { const s = ui.sheet; return s === 'why' ? whySheet() : s === 'form' ? formSheet() : s === 'idea' ? ideaSheet() : s === 'list' ? listSheet() : s === 'felt' ? feltSheet() : s === 'judge' ? judgeSheet() : byId(s) ? pieceSheet(s) : ''; }
 let shown = '', sheetShown = null;
 function draw() {
   lay(); const m = $('#app'); if (!ready) { m.innerHTML = waiting(); return; } if (!st.started) { m.innerHTML = welcome(); shown = ''; return; }
@@ -323,6 +341,7 @@ const DO = {
   ideano(v) { const back = snap(); st.ideas.no.push(v); shown = ''; save(); draw(); say('Skipped.', back); },
   ideayes(v) { st.ideas.list.push(v); shown = ''; save(); draw(); say('It’s on your list.'); },
   again() { st.ideas.no = []; save(); draw(); },
+  idea() { ui.sheet = 'idea'; draw(); },
   mylist() { ui.sheet = 'list'; draw(); },
   unlist(v) { st.ideas.list = st.ideas.list.filter((x) => x !== v); save(); draw(); },
   bought(v) { const { id, rule, why, tip, buy, ...i } = IDEAS.find((x) => x.id === v); startForm(i.kind); Object.assign(ui.form.p, i, { hex: i.hex || ui.form.p.hex }); ui.form.from = v; delete ui.form.p.name; draw(); },

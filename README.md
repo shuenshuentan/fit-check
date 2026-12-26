@@ -23,6 +23,6 @@ Opened from a normal web address, clothes, photos and answers stay on the phone.
 
 - `art.js` draws the letters, clothes and bands. `rules.js` holds the advice. `app.js` is the screens.
 - Bump `VERSION` in `sw.js` on every change.
-- Test with `node tools/test.mjs`, `node tools/smoke.cjs`, `node tools/cloud.cjs`, `node tools/filled.cjs` and `node tools/sizes.cjs`.
+- Test with `node tools/test.mjs`, `node tools/smoke.cjs`, `node tools/cloud.cjs`, `node tools/filled.cjs`, `node tools/sizes.cjs` and `node tools/colours.cjs`.
 
 The text is set in Archivo. The painted letters are traced from Knewave. Both use the SIL Open Font License (`fonts/OFL.txt`).

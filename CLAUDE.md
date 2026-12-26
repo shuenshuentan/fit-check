@@ -12,5 +12,7 @@
 - `room()` in `app.js` decides the layout from the window's size: stacked, with the tabs at the bottom, on phones and an upright iPad. A sideways iPad gets `cols`, which the owner chose from four mock-ups: the outfit in columns of different widths (`SHARE`), the app's name top left and the tabs top right. A phone held sideways gets `side` (tabs on the left). Its class names go on `<html>`, so they mustn't match any other class.
 - Clothes can be added in bulk with Me → More → Paste. `readClothes` in `rules.js` says what it understands.
 - `USES` in `rules.js` lists what clothes are for. A piece's `use` holds one or more. The row to switch between them only shows once two are in use.
-- Bump `VERSION` in both `sw.js` and `app.js`, and run all five tests (`tools/`) before shipping. `sizes.cjs` opens every page at every iPad size, both ways up, plus split screen and phones.
+- Bump `VERSION` in both `sw.js` and `app.js`, and run all six tests (`tools/`) before shipping. `sizes.cjs` opens every page at every iPad size, both ways up, plus split screen and phones.
+- Two boxes that touch must never have the same colour. Pass `grounds` or `figure` the colours next to a box. `tools/colours.cjs` checks every page with many different closets.
+- The Ideas page stays calm, because the owner found it too busy: one picture, one line from `SHORT`, two outfits, and no pink. Anything longer goes in `ideaSheet`.
 - On claude.ai, `cloud.js` keeps the closet in the person's private storage: `p-<id>` per piece, `w-<month>` for outfits worn, `main` for the rest. Never write before the first confirmed read.

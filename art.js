@@ -155,11 +155,12 @@ export const icon = (p, w = 88, h = 90) => `<svg viewBox="${p.kind === 'shoe' ? 
 
 // ---------- bands: [background, letters, colour family]
 export const GROUND = [['#A9C3F5', '#132C91', 'blue'], ['#FFD25E', '#132C91', 'yellow'], ['#FFB7CE', '#7D0B34', 'pink'], ['#F0693E', '#430813', 'orange'], ['#7FD1C0', '#0A3A35', 'teal'], ['#C9EE7A', '#1D4628', 'lime'], ['#1F6B4C', '#D6F78F', 'green'], ['#C3B0F7', '#2E1270', 'purple'], ['#3B47C9', '#FFE08A', 'indigo']];
-// Give each piece a background it stands out on, and never the same family twice.
-export function grounds(pieces, taken = []) {
+// Give each piece a background it stands out on, and not the same family twice if that can be helped. `taken` has the
+// families to stay away from. `touch(i)` gives the ones that piece i's box touches, which it never gets.
+export function grounds(pieces, taken = [], touch = () => []) {
   const used = [...taken];
-  return pieces.map((p) => {
-    const best = GROUND.map((g) => ({ g, v: Math.min(dist(g[0], p.hex), 260) + (hash(p.id + g[2]) % 90) - (used.includes(g[2]) ? 400 : 0) })).sort((a, b) => b.v - a.v)[0].g;
+  return pieces.map((p, i) => {
+    const no = [...touch(i), i && used.at(-1)], best = GROUND.map((g) => ({ g, v: Math.min(dist(g[0], p.hex), 260) + (hash(p.id + g[2]) % 90) - (used.includes(g[2]) ? 400 : 0) - (no.includes(g[2]) ? 1e4 : 0) })).sort((a, b) => b.v - a.v)[0].g;
     used.push(best[2]); return best;
   });
 }
