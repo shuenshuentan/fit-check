@@ -12,10 +12,16 @@ srv.listen(0, '127.0.0.1', async () => {
   const one=async([w,h])=>{const c=await b.newContext({viewport:{width:w,height:h},serviceWorkers:'block'}),p=await c.newPage();
   p.setDefaultTimeout(5000);
   p.on('pageerror',e=>wrong.push(`${w}x${h} ${e.message}`));
+  // as an app on the Home Screen, where the status bar and the line at the bottom take some of the room
+  if (!SPLIT.some((x) => x[0] === w && x[1] === h)) {
+    const pad = Math.min(w, h) >= 700, top = pad ? 32 : 0, bottom = pad ? 20 : 34, k = await c.newCDPSession(p);
+    await k.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, bottom, bottomMax: bottom } });
+    await p.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  }
   await p.goto(url);
   await p.waitForSelector('[data-slot=top]');
   
-const chk=async n=>{await p.waitForTimeout(n=="jacket"?450:260);
+const chk=async (n,wait=n=='jacket'?450:260)=>{await p.waitForTimeout(wait);
   const bad=await p.evaluate(()=>{const o=[],root=document.querySelector('.sheet')||document.querySelector('main'),R=root.getBoundingClientRect();
   if (Math.abs(document.querySelector('main').getBoundingClientRect().bottom-innerHeight)>1||document.querySelector('main').getBoundingClientRect().top)o.push('page not full');
   if (document.documentElement.scrollWidth>innerWidth)o.push('page wider');
@@ -27,7 +33,9 @@ const chk=async n=>{await p.waitForTimeout(n=="jacket"?450:260);
 for (const e of root.querySelectorAll('.page>*,.verdict>*,nav button,.pill,.opts button,.big,.modes button')){if (e.scrollWidth>e.clientWidth+2&&!e.querySelector('svg'))o.push('text cut '+e.textContent.slice(0,20))}
 for (const s of root.querySelectorAll('.slot svg,.grid svg,.duo svg.band')){const v=s.viewBox.baseVal,r=s.getBoundingClientRect(),k=Math.max(r.width/v.width,r.height/v.height),cx=1-r.width/(v.width*k),cy=1-r.height/(v.height*k);
   if ((cx>.03||cy>.03)&&s.getAttribute('preserveAspectRatio').includes('slice'))o.push('crop '+cx.toFixed(2)+' '+cy.toFixed(2)+' '+(s.parentElement.getAttribute('aria-label')||''))}
-return[...new Set(o)]});
+// painted words have to be whole
+  for (const e of root.querySelectorAll('svg.band>path:first-of-type,svg.word>path')) { const r = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); if (r.width && (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1)) o.push('words cut ' + Math.round(b.left - r.left) + ' ' + (e.closest('[aria-label]')?.getAttribute('aria-label') || '')); }
+  return[...new Set(o)]});
   if (bad.length)wrong.push(`${w}x${h} ${n}: ${bad.slice(0,4).join(' | ')}`);
   if (out)await p.screenshot({path:`${out}/${w}x${h}-${n}.png`})};
   
@@ -49,6 +57,10 @@ await chk('today');
   await chk('outfits');
   await nav('Ideas');
   await chk('ideas');
+  // every idea in turn, without leaving any skipped
+  for (let i = 0; i < 20 && await p.locator('[data-a=ideano]').count(); i++) { await p.evaluate(() => document.querySelector('[data-a=ideano]').click()); await chk('idea ' + (i + 2), 0); }
+  await p.evaluate(() => document.querySelector('#say span')?.click());
+  await p.click('[data-a=again]');
   await p.click('[data-a=idea]');
   await chk('idea');
   await p.click('.sheet >> text=Back');
@@ -69,6 +81,6 @@ await nav('Today');
   }
   await c.close();
   console.log(`ok   ${w} by ${h}`)};
-  for (let i = 0; i < SIZES.length; i += 5) await Promise.all(SIZES.slice(i, i + 5).map((s) => one(s).catch((e) => wrong.push(`${s.join('x')} ${e.message.slice(0, 300)}`))));
+  for (let i = 0; i < SIZES.length; i += 7) await Promise.all(SIZES.slice(i, i + 7).map((s) => one(s).catch((e) => wrong.push(`${s.join('x')} ${e.message.slice(0, 300)}`))));
   await b.close(); srv.close(); console.log(wrong.length ? '\nPROBLEMS\n' + wrong.join('\n') : '\nall good'); process.exit(wrong.length ? 1 : 0);
 });

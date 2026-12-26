@@ -94,7 +94,7 @@ main:has(.sheet .go)~#say{bottom:calc(var(--low) + 78px)}main:has(.sheet .go)~#s
 .tablet body{font-size:21px}.tablet h2{font-size:25px}.tablet h1{font-size:30px}.tablet .bar{height:92px;padding:0 22px}.tablet .modes{font-size:22px}.tablet .why b{font-size:30px}
 .wide .modes{justify-content:center;gap:26px}.wide .strip .band{height:78px}.wide .blocks{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr}
 .wide .looks{display:grid;grid-template-columns:repeat(var(--n),1fr);align-content:start}.wide .looks .all{grid-column:1/-1}.wide .looks section{display:flex;flex-direction:column}.wide .looks section .b{flex:1}.wide .looks>button{align-self:stretch}
-.duo{display:grid;grid-template-columns:46fr 54fr;flex:1 0 auto}.duo>.band{width:100%;height:100%}.duo>div{display:flex;flex-direction:column}.duo .b{padding:26px 28px}.duo .set{flex:1}.duo .set svg{height:128px}
+.duo{display:grid;grid-template-columns:46fr 54fr;grid-template-rows:minmax(0,1fr);flex:1 0 auto;height:100%;min-height:370px}.duo>.band{width:100%;height:100%}.duo>div{display:flex;flex-direction:column;min-height:0}.duo .b{padding:22px 28px;flex:none}.duo .set{flex:1 1 0;min-height:0}.duo .set span{padding:10px 4px;min-height:0}.duo .set svg{height:100%;max-height:140px;max-width:100%}
 .wide .go .big{max-width:420px}.wide .go{justify-content:center}
 .wide .verdict{height:104px;flex-direction:row;align-items:center;gap:22px;padding:0 22px}.wide .verdict .top{flex:1 1 0;max-width:420px}.wide .verdict .do{flex:1.1 1 0}
 .wide nav{justify-content:space-evenly}
@@ -102,6 +102,8 @@ main:has(.sheet .go)~#say{bottom:calc(var(--low) + 78px)}main:has(.sheet .go)~#s
 .wide:has(.sheet .go) #say{left:0;right:0;width:min(620px,100%);margin:auto;bottom:calc(4% + 78px)}
 .wide .hey>div:last-child{display:flex;flex-direction:column}.wide .hey .big{max-width:none}
 .wide .blocks>:last-child:nth-child(odd){grid-column:1/-1}
+/* From an iPad's Home Screen the page does run under the status bar, so less room is needed there. */
+.home.cols{--top:calc(env(safe-area-inset-top) + 14px)}
 /* an iPad held sideways: the outfit in columns, and the tabs at the top right */
 .cols nav{position:absolute;top:var(--top);right:env(safe-area-inset-right);height:70px;padding:0 14px;gap:12px;align-items:center}.cols nav button{padding:12px 14px}
 .cols .modes{height:70px;justify-content:flex-start;gap:4px;padding:8px 14px}.cols .bar{height:70px}

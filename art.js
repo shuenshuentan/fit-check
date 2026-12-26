@@ -186,6 +186,7 @@ export function band(p, h, ground, cls = '', w = 390) {
   return `<svg class="band ${cls}" viewBox="0 0 ${r1(w)} ${r1(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:${bg}">${ink(text, fg)}<g transform="${art}">${garment(p)}</g></svg>`;
 }
 // A tall column, for a wide screen: the painted name at the top and the piece below it, as big as it can be.
+// It's drawn whole in whatever space it gets, so a height that's a little out never cuts the name.
 export function column(p, w, h, ground, cls = '') {
   const [bg, fg] = ground, rows = split(p.name, 3), n = rows.length, shoe = p.kind === 'shoe', legs = p.kind === 'bottom' && p.type !== 'Skirt', seed = hash(p.name) % 9;
   const rh = Math.min(h * 0.37 / n, (w - 32) * (n > 1 ? 0.29 : 0.36)), y = 18 + n * rh, left = h - y;
@@ -193,7 +194,7 @@ export function column(p, w, h, ground, cls = '') {
   // how much of its 200 by 230 box the piece really fills
   const wide = shoe ? 172 : legs ? { Slim: 96, Straight: 110, Wide: 146, Barrel: 146 }[p.fit] ?? 110 : 190, tall = shoe ? (p.type === 'Boots' ? 140 : 90) : p.kind === 'top' ? { Waist: 172, Hip: 208, Long: 234 }[p.len] ?? 208 : { Short: 110, Midi: 180 }[p.len] ?? 214;
   const s = Math.min((w - (shoe ? 40 : 20)) / wide, (left - (shoe ? 40 : 22)) / tall), top = shoe ? 157 - tall : 0, up = y + (left - tall * s) * (shoe ? 0.55 : 0.6);
-  return `<svg class="band ${cls}" viewBox="0 0 ${r1(w)} ${r1(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:${bg}">${ink(text, fg)}<g transform="translate(${r1(w / 2 - 100 * s)} ${r1(up - top * s)}) scale(${r1(s * 100) / 100})">${garment(p)}</g></svg>`;
+  return `<svg class="band ${cls}" viewBox="0 0 ${r1(w)} ${r1(h)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="background:${bg}">${ink(text, fg)}<g transform="translate(${r1(w / 2 - 100 * s)} ${r1(up - top * s)}) scale(${r1(s * 100) / 100})">${garment(p)}</g></svg>`;
 }
 // A band with only painted words in it, such as ADD SHOES.
 export function plain(rows, h, bg, fg, w = 390, fit = 'slice', most = 1e4) { // `most` stops the words stretching on a wide screen
